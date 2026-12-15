@@ -17,7 +17,7 @@ const useHttps = process.env.VITE_HTTPS === '1'
 
 // Source maps exist only to be uploaded to Sentry and are then deleted, so the served files
 // never carry them. Without the token, org and project a build skips the upload and ships none.
-const { SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT, SENTRY_RELEASE } = process.env
+const { SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT, VITE_SENTRY_RELEASE } = process.env
 const uploadSourceMaps = Boolean(SENTRY_AUTH_TOKEN && SENTRY_ORG && SENTRY_PROJECT)
 
 if (!uploadSourceMaps && process.env.NODE_ENV !== 'test') {
@@ -37,7 +37,7 @@ export default defineConfig({
             authToken: SENTRY_AUTH_TOKEN,
             org: SENTRY_ORG,
             project: SENTRY_PROJECT,
-            release: { name: SENTRY_RELEASE },
+            release: { name: VITE_SENTRY_RELEASE },
             sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
             telemetry: false
           })
