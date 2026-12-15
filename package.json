@@ -50,6 +50,7 @@
     "@dimforge/rapier3d-compat": "^0.19.3",
     "@eslint/js": "^9.39.2",
     "@lhci/cli": "^0.15.1",
+    "@sentry/vite-plugin": "^5.4.1",
     "@sentry/vue": "^10.29.0",
     "@size-limit/file": "^12.1.0",
     "@tsconfig/node20": "^20.1.2",
