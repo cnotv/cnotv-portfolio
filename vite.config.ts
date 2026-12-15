@@ -32,8 +32,7 @@ export default defineConfig({
     }
   },
   build: {
-    target: 'esnext',
-    sourcemap: true
+    target: 'esnext'
   },
   optimizeDeps: {
     exclude: ['@dimforge/rapier3d-compat']

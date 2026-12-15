@@ -1,0 +1,31 @@
+{
+	auto_https off
+	admin off
+}
+
+:3000 {
+	root * /srv
+	encode zstd gzip
+
+	# `file` keeps the year-long cache header off a 404 for a missing hashed file.
+	@assets {
+		path /assets/*
+		file
+	}
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	@everythingElse not path /assets/*
+	header @everythingElse Cache-Control "no-cache"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# The router redirects every unknown route to `/`, so extensionless paths get the app shell.
+	# A missing file with an extension stays a 404 instead of an HTML body served as a script.
+	@route not path_regexp \.[^/]+$
+	rewrite @route /index.html
+
+	file_server
+}

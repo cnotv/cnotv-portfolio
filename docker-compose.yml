@@ -5,5 +5,5 @@ services:
       NODE_ENV: production
     # cnotv.xyz: the host's reverse proxy sends it to 3002; lab (generative-art) keeps 3000
     ports:
-      - 3002:3000
+      - "127.0.0.1:3002:3000"
     restart: unless-stopped

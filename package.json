@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "dev:mobile": "VITE_HTTPS=1 vite --host --port 4000",
-    "host": "vite preview --host --port 3000",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "test:unit": "vitest run",
