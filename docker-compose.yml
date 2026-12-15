@@ -3,7 +3,8 @@ services:
     image: ghcr.io/cnotv/cnotv-portfolio:latest
     environment:
       NODE_ENV: production
-    # cnotv.xyz: the host's reverse proxy sends it to 3002; lab (generative-art) keeps 3000
+    # cnotv.xyz: the reverse proxy runs on another machine and sends it to 3002; lab (generative-art) keeps 3000.
+    # The port therefore cannot bind to loopback: restrict it at the cloud firewall instead.
     ports:
-      - "127.0.0.1:3002:3000"
+      - 3002:3000
     restart: unless-stopped
