@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { assetsRelease, disposeScene } from '@webgamekit/threejs'
-import { createPipeWorksStage, layoutPipeWorks, pickStation, movePipeWorks } from './pipeWorksStage'
-import { getStationPlacements, getPipeFrame } from './pipeLayout'
+import { disposeScene } from '@webgamekit/threejs'
+import {
+  createPipeWorksStage,
+  layoutPipeWorks,
+  movePipeWorks,
+  disposePipeWorks
+} from './pipeWorksStage'
+import { getStationPlacements, getPipeFrame, getPlaySeconds } from './pipeLayout'
 import {
   PIPE_STATIONS,
-  PIPE_LANES,
   PIPE_TITLE,
   PIPE_SUMMARY,
-  PIPE_HERE_STATION,
-  PIPE_HERE_LABEL,
-  PIPE_LOGO_MODEL,
   PIPE_PIXELS_PER_UNIT,
   PIPE_NARROW_PIXELS_PER_UNIT,
   PIPE_NARROW_QUERY
@@ -18,12 +19,11 @@ import {
 import type { PipeWorksStage, PlacedCard } from './types'
 
 const MILLISECONDS_PER_SECOND = 1000
-const STEP_DIGITS = 2
+/** A step starts once this share of its explanation has scrolled into view. */
+const PLAY_THRESHOLD = 0.6
 
 const works = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
-const active = ref<string | null>(null)
-const laneTitles = Object.fromEntries(PIPE_LANES.map(({ id, title }) => [id, title]))
 // Each explanation places itself in the grid, one way on a wide page and another on a narrow one.
 const cardStyles = getStationPlacements(PIPE_STATIONS).map(
   ({ wideRow, wideColumn, narrowRow }) => ({
@@ -32,37 +32,51 @@ const cardStyles = getStationPlacements(PIPE_STATIONS).map(
     '--narrow-row': narrowRow
   })
 )
-const toStep = (index: number) => String(index + 1).padStart(STEP_DIGITS, '0')
 
 let stage: PipeWorksStage | null = null
+let fontFamily = ''
 let frameId = 0
+let frameTime = 0
+let playingUntil = 0
 let isOnScreen = false
-let activatedAt = 0
 let resizeObserver: ResizeObserver | null = null
 let visibilityObserver: IntersectionObserver | null = null
+let stepObserver: IntersectionObserver | null = null
+const startedAt = new Map<string, number>()
 const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const narrowPage = window.matchMedia(PIPE_NARROW_QUERY)
 
-// The pipes are drawn once and stand still; only while a station is pointed at, on screen and
-// with motion allowed, does it keep drawing to run that station's flow and moving part.
-const renderFrame = (): void => {
+// With reduced motion every station shows as long since played: full of liquid and settled.
+const secondsSince = (stationId: string): number | undefined => {
+  if (isStill) return Number.POSITIVE_INFINITY
+  const started = startedAt.get(stationId)
+  return started === undefined ? undefined : (frameTime - started) / MILLISECONDS_PER_SECOND
+}
+
+// The pipes are drawn once and stand still; only while a station plays, on screen, does it keep
+// drawing, and it stops once the station's liquid and moving part have settled.
+const renderFrame = (time: number): void => {
   frameId = 0
   if (!stage) return
-  const isMoving = Boolean(active.value) && isOnScreen && !isStill
-  const seconds = isMoving ? (performance.now() - activatedAt) / MILLISECONDS_PER_SECOND : 0
-  movePipeWorks(stage, seconds, active.value)
+  frameTime = time
+  movePipeWorks(stage, secondsSince)
   stage.renderer.render(stage.scene, stage.camera)
-  if (isMoving) frameId = requestAnimationFrame(renderFrame)
+  if (isOnScreen && frameTime < playingUntil) frameId = requestAnimationFrame(renderFrame)
 }
 
 const requestRender = (): void => {
   if (!frameId) frameId = requestAnimationFrame(renderFrame)
 }
 
-const setActive = (id: string | null): void => {
-  if (id === active.value) return
-  active.value = id
-  activatedAt = performance.now()
+// Each station plays once, the first time its explanation scrolls into view.
+const playStation = (stationId: string): void => {
+  if (!stage || isStill || startedAt.has(stationId)) return
+  const now = performance.now()
+  startedAt.set(stationId, now)
+  playingUntil = Math.max(
+    playingUntil,
+    now + getPlaySeconds(stage.schedule, stationId) * MILLISECONDS_PER_SECOND
+  )
   requestRender()
 }
 
@@ -91,23 +105,18 @@ const layout = (): void => {
     PIPE_STATIONS,
     pixelsPerUnit
   )
-  stage = layoutPipeWorks(stage, width, height, frame, pixelsPerUnit)
+  stage = layoutPipeWorks(stage, { width, height, frame, pixelsPerUnit, fontFamily })
   requestRender()
 }
 
-const onPointerMove = (event: PointerEvent): void => {
-  if (stage) setActive(pickStation(stage, event.clientX, event.clientY))
-}
-
 onMounted(async () => {
-  if (!canvas.value) return
-  const created = await createPipeWorksStage(canvas.value)
-  // The component can unmount while the logo loads, taking the canvas with it.
-  if (!works.value) {
-    disposeScene(created.renderer, created.scene)
-    return
-  }
-  stage = created
+  if (!works.value) return
+  fontFamily = getComputedStyle(works.value).getPropertyValue('--font-mono').trim()
+  // The signs are lettered on a canvas, which only uses a font once it has loaded.
+  await document.fonts.load(`1em ${fontFamily}`).catch(() => [])
+  if (!works.value || !canvas.value) return
+  stage = createPipeWorksStage(canvas.value)
+  layout()
   resizeObserver = new ResizeObserver(layout)
   resizeObserver.observe(works.value)
   visibilityObserver = new IntersectionObserver(([entry]) => {
@@ -115,15 +124,28 @@ onMounted(async () => {
     if (isOnScreen) requestRender()
   })
   visibilityObserver.observe(works.value)
+  stepObserver = new IntersectionObserver(
+    (entries) =>
+      entries.forEach(({ isIntersecting, target }) => {
+        if (isIntersecting && target instanceof HTMLElement && target.dataset.station) {
+          playStation(target.dataset.station)
+        }
+      }),
+    { threshold: PLAY_THRESHOLD }
+  )
+  works.value.querySelectorAll('[data-station]').forEach((card) => stepObserver?.observe(card))
 })
 
 onUnmounted(() => {
   cancelAnimationFrame(frameId)
   resizeObserver?.disconnect()
   visibilityObserver?.disconnect()
-  if (stage) disposeScene(stage.renderer, stage.scene)
+  stepObserver?.disconnect()
+  if (stage) {
+    disposePipeWorks(stage)
+    disposeScene(stage.renderer, stage.scene)
+  }
   stage = null
-  assetsRelease(`${import.meta.env.BASE_URL}${PIPE_LOGO_MODEL}`)
 })
 </script>
 
@@ -133,35 +155,18 @@ onUnmounted(() => {
     <p class="sr-only">{{ PIPE_SUMMARY }}</p>
     <div ref="works" class="workflow-pipes__works">
       <!-- The plumbing draws what the list below says, so it stays out of the reading order. -->
-      <canvas
-        ref="canvas"
-        class="workflow-pipes__canvas"
-        aria-hidden="true"
-        @pointermove="onPointerMove"
-        @pointerleave="setActive(null)"
-      />
+      <canvas ref="canvas" class="workflow-pipes__canvas" aria-hidden="true" />
       <ol class="workflow-pipes__stations">
         <li
           v-for="(station, index) in PIPE_STATIONS"
           :key="station.id"
           :data-station="station.id"
           class="workflow-pipes__station"
-          :class="[
-            `workflow-pipes__station--${station.side}`,
-            { 'workflow-pipes__station--active': active === station.id }
-          ]"
+          :class="`workflow-pipes__station--${station.side}`"
           :style="cardStyles[index]"
-          @pointerenter="setActive(station.id)"
-          @pointerleave="setActive(null)"
         >
-          <p class="workflow-pipes__lane">
-            <span aria-hidden="true">{{ toStep(index) }}</span>
-            {{ laneTitles[station.lane] }}
-            <span v-if="station.id === PIPE_HERE_STATION" class="workflow-pipes__here">
-              {{ PIPE_HERE_LABEL }}
-            </span>
-          </p>
-          <h3 class="workflow-pipes__title">{{ station.title }}</h3>
+          <!-- The metal sign over the explanation shows the name. -->
+          <h3 class="sr-only">{{ station.title }}</h3>
           <p class="workflow-pipes__text">{{ station.text }}</p>
           <ol
             v-if="station.diagram"
@@ -187,15 +192,15 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Positioned so it paints over the contour map behind the content, like the sections above. */
+/* Positioned so it paints over the contour map behind the content, like the sections around it. */
 .workflow-pipes {
   position: relative;
 }
 
-/* The gutters round the explanations are where the pipes run. */
+/* The gutters either side of the explanations are where the side pipes run. */
 .workflow-pipes__works {
   position: relative;
-  padding: var(--spacing-20);
+  padding-inline: var(--spacing-20);
 }
 
 /* App.vue positions every canvas absolutely for full-screen scenes; this one covers the works. */
@@ -204,19 +209,21 @@ onUnmounted(() => {
   inset: 0;
   width: 100%;
   height: 100%;
-  touch-action: pan-y;
 }
 
-/* Wide, the AI side's explanations climb the left column and the CI side's descend the right. */
+/*
+ * One screen a row: wide, the pull request spans the first, then each pairs an AI step on the
+ * left with a CI step on the right, and Sentry spans the last.
+ */
 .workflow-pipes__stations {
   position: relative;
   display: grid;
   margin: 0;
   padding: 0;
+  grid-auto-rows: minmax(100svh, auto);
   grid-template-columns: 1fr 1fr;
   list-style: none;
-  gap: var(--spacing-8) var(--spacing-16);
-  pointer-events: none;
+  column-gap: var(--spacing-16);
 }
 
 .workflow-pipes__station {
@@ -227,11 +234,10 @@ onUnmounted(() => {
   border-radius: var(--radius-md);
   background-color: var(--color-canvas-overlay-surface);
   color: var(--color-canvas-overlay-foreground);
-  pointer-events: auto;
   grid-column: var(--wide-column);
   grid-row: var(--wide-row);
   align-self: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
   text-shadow: var(--shadow-text-canvas-overlay);
 }
 
@@ -248,19 +254,14 @@ onUnmounted(() => {
   justify-self: center;
 }
 
-.workflow-pipes__station--active {
-  border-color: var(--color-canvas-overlay-accent);
-}
-
-/* Narrow, one column alternates between the two sides, each level with its own fixture. */
+/* Narrow, one step a screen, alternating between the two sides. */
 @media (width <= 640px) {
   .workflow-pipes__works {
-    padding: var(--spacing-12);
+    padding-inline: var(--spacing-12);
   }
 
   .workflow-pipes__stations {
     grid-template-columns: 1fr;
-    row-gap: var(--spacing-4);
   }
 
   .workflow-pipes__station {
@@ -272,39 +273,8 @@ onUnmounted(() => {
   }
 }
 
-.workflow-pipes__lane,
-.workflow-pipes__title,
 .workflow-pipes__text {
   margin: 0;
-}
-
-.workflow-pipes__lane {
-  display: flex;
-  color: var(--color-canvas-overlay-muted);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-2xs);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  gap: var(--spacing-2);
-}
-
-.workflow-pipes__here {
-  color: var(--color-canvas-overlay-accent);
-}
-
-.workflow-pipes__title {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
-  font-weight: normal;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.workflow-pipes__station--active .workflow-pipes__title {
-  color: var(--color-canvas-overlay-accent);
-}
-
-.workflow-pipes__text {
   font-size: var(--font-size-base);
   line-height: 1.5;
 }

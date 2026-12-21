@@ -1,15 +1,22 @@
 import {
   CITY_MAX_PIXEL_RATIO,
   PIPE_MAX_CANVAS_SIZE,
-  PIPE_FIXTURE_SPACING,
-  PIPE_WHEEL_SWING,
-  PIPE_WHEEL_SPEED,
-  PIPE_FAN_SPEED,
+  PIPE_ELBOW_RADIUS,
+  PIPE_FIXTURE_REACH,
+  PIPE_TOP_CLEARANCE,
+  PIPE_BOTTOM_CLEARANCE,
+  PIPE_PORT_INSET,
+  PIPE_SIGN_GAP,
+  PIPE_SIGN_HEIGHT,
+  PIPE_WINDOW_MARGIN,
+  PIPE_WINDOW_MIN_LENGTH,
+  PIPE_WINDOW_MAX_LENGTH,
+  PIPE_LIQUID_SPEED,
+  PIPE_MOVE_DURATION,
+  PIPE_WHEEL_TURN,
+  PIPE_FAN_TURNS,
   PIPE_NEEDLE_REST,
-  PIPE_NEEDLE_SWEEP,
-  PIPE_NEEDLE_SPEED,
-  PIPE_LOGO_SWAY,
-  PIPE_LOGO_SPEED
+  PIPE_NEEDLE_READING
 } from './config'
 import type {
   WallPoint,
@@ -21,6 +28,9 @@ import type {
   PipeFrame,
   PipeWaypoint,
   PipeSegment,
+  RunWindow,
+  ScheduledRun,
+  FlowSchedule,
   FixtureMover
 } from './types'
 
@@ -29,15 +39,19 @@ interface Size {
   height: number
 }
 
+const FULL_TURN = Math.PI * 2
+/** A moving part eases out on a cubic, fast at first and settling gently. */
+const EASE_POWER = 3
+
 const onSide = (stations: PipeStation[], side: PipeSide) =>
   stations.filter((station) => station.side === side)
 
 /**
- * Where each station's explanation goes in the page grid. On a wide page the AI side's
- * explanations stack in the left column from the bottom up, as its flow rises, and the CI side's
- * in the right column from the top down, under the pull request spanning both; the bottom pipe's
- * follow in one last row, right to left. On a narrow page one column alternates between the two
- * sides from the top, so every explanation stays level with its own fixture.
+ * Where each station's explanation goes in the page grid, one screen tall a row. On a wide page
+ * the pull request spans the first row, then each row pairs an AI step on the left with a CI step
+ * on the right: the AI side from the top down, which is its flow backwards, and the CI side in
+ * its flow order. Sentry spans the last row. On a narrow page the rows alternate between the
+ * two sides in the same order, one step each.
  * @param stations Every station, in flow order.
  * @returns One placement per station, in station order.
  */
@@ -45,36 +59,34 @@ export const getStationPlacements = (stations: PipeStation[]): StationPlacement[
   const [left, top, right, bottom] = (['left', 'top', 'right', 'bottom'] as const).map((side) =>
     onSide(stations, side)
   )
-  const firstSideRow = top.length + 1
-  const bottomRow = firstSideRow + Math.max(left.length, right.length)
-  // Narrow, the right side takes every other row from the first and the left side the rows between.
-  const narrowBottomRow = firstSideRow + Math.max(right.length * 2 - 1, left.length * 2)
+  const firstLevelRow = top.length + 1
+  const levels = Math.max(left.length, right.length)
   return stations.map((station) => {
     if (station.side === 'top') {
       const index = top.indexOf(station)
       return { wideRow: index + 1, wideColumn: '1 / -1', narrowRow: index + 1 }
     }
     if (station.side === 'left') {
-      const fromTop = left.length - 1 - left.indexOf(station)
+      const level = left.length - 1 - left.indexOf(station)
       return {
-        wideRow: bottomRow - 1 - left.indexOf(station),
+        wideRow: firstLevelRow + level,
         wideColumn: '1',
-        narrowRow: firstSideRow + 1 + fromTop * 2
+        narrowRow: firstLevelRow + level * 2
       }
     }
     if (station.side === 'right') {
-      const index = right.indexOf(station)
+      const level = right.indexOf(station)
       return {
-        wideRow: firstSideRow + index,
+        wideRow: firstLevelRow + level,
         wideColumn: '2',
-        narrowRow: firstSideRow + index * 2
+        narrowRow: firstLevelRow + level * 2 + 1
       }
     }
     const index = bottom.indexOf(station)
     return {
-      wideRow: bottomRow,
-      wideColumn: String(Math.max(1, 2 - index)),
-      narrowRow: narrowBottomRow + index
+      wideRow: firstLevelRow + levels + index,
+      wideColumn: '1 / -1',
+      narrowRow: firstLevelRow + levels * 2 + index
     }
   })
 }
@@ -95,38 +107,24 @@ export const toWallPoint = (
   pixelsPerUnit: number
 ): WallPoint => ({ x: (x - width / 2) / pixelsPerUnit, y: (height / 2 - y) / pixelsPerUnit })
 
-/**
- * Places stations along one straight pipe, under the middles of their explanations when those
- * are far enough apart, and spread out evenly between the pipe's ends when they are not, as on a
- * narrow page where the explanations stack in one column.
- * @param middles Where each station's explanation is centred along the pipe, in flow order.
- * @param from Where the pipe starts, along the same axis.
- * @param to Where the pipe ends.
- * @returns Where each station sits along the pipe, in flow order.
- */
-export const spreadAlong = (middles: number[], from: number, to: number): number[] => {
-  const isClear = middles.every(
-    (middle, index) => index === 0 || Math.abs(middle - middles[index - 1]) >= PIPE_FIXTURE_SPACING
-  )
-  return isClear
-    ? middles
-    : middles.map((_, index) => from + ((to - from) * (index + 1)) / (middles.length + 1))
-}
-
 const middleOf = ({ left, top, width, height }: PlacedCard) => ({
   x: left + width / 2,
   y: top + height / 2
 })
 
 /**
- * Fits the frame of pipes round the explanations laid out on the page: the side pipes run down
- * the middle of the gutters left and right of them, the top and bottom pipes through the
- * gutters above and below, and each side station sits level with its explanation.
+ * Fits the pipes round the explanations laid out on the page. The two side pipes run down the
+ * middle of the gutters left and right of them, with each side station level with its
+ * explanation. The top pipe crosses above the pull request's sign, fed by a pipe out of the wall
+ * at the top of the section, under the hero. The CI side runs back into the wall below its last
+ * explanation, and the thin pipe from Sentry comes out of the wall under it, runs along the
+ * bottom under Sentry's explanation and up the AI side to the issue. Every sign sits over its
+ * explanation.
  * @param size The pipe works' size in pixels.
  * @param cards Every station's explanation as laid out.
  * @param stations Every station, in flow order.
  * @param pixelsPerUnit How many pixels a scene unit covers.
- * @returns The frame's corners and the stations' points, on the wall.
+ * @returns The corners, ports, stations and signs, on the wall.
  */
 export const getPipeFrame = (
   size: Size,
@@ -135,107 +133,207 @@ export const getPipeFrame = (
   pixelsPerUnit: number
 ): PipeFrame => {
   const cardOf = (id: string) => cards.find((card) => card.id === id)
-  const sideCards = stations
-    .filter(({ side }) => side === 'left' || side === 'right')
-    .flatMap(({ id }) => cardOf(id) ?? [])
+  const cardsOn = (side: PipeSide) => onSide(stations, side).flatMap(({ id }) => cardOf(id) ?? [])
+  const toPixels = (units: number) => units * pixelsPerUnit
+  const toWall = (x: number, y: number) => toWallPoint(x, y, size, pixelsPerUnit)
+  const sideCards = [...cardsOn('left'), ...cardsOn('right')]
+  const signBlock = toPixels(PIPE_SIGN_GAP + PIPE_SIGN_HEIGHT)
+  const [topCard] = cardsOn('top')
+  const [bottomCard] = cardsOn('bottom')
   const pipeLeft = Math.min(...sideCards.map(({ left }) => left)) / 2
   const pipeRight = (size.width + Math.max(...sideCards.map(({ left, width }) => left + width))) / 2
-  const pipeTop = Math.min(...cards.map(({ top }) => top)) / 2
-  const pipeBottom = (size.height + Math.max(...cards.map(({ top, height }) => top + height))) / 2
-  const toWall = (x: number, y: number) => toWallPoint(x, y, size, pixelsPerUnit)
-  const corners = [
-    toWall(pipeLeft, pipeBottom),
-    toWall(pipeLeft, pipeTop),
-    toWall(pipeRight, pipeTop),
-    toWall(pipeRight, pipeBottom)
-  ]
-  const [bottomLeft, topLeft, topRight, bottomRight] = corners
-  const acrossPipe = (side: 'top' | 'bottom', from: WallPoint, to: WallPoint, y: number) => {
-    const onPipe = onSide(stations, side)
-    const xs = spreadAlong(
-      onPipe.map(({ id }) => {
-        const card = cardOf(id)
-        return card ? toWall(middleOf(card).x, 0).x : 0
-      }),
-      from.x,
-      to.x
-    )
-    return onPipe.map(({ id }, index) => ({ id, point: { x: xs[index], y } }))
-  }
-  const upSide = (side: 'left' | 'right', x: number) =>
-    onSide(stations, side).map(({ id }) => {
+  const pipeTop =
+    (topCard?.top ?? Math.min(...sideCards.map(({ top }) => top))) -
+    signBlock -
+    toPixels(PIPE_TOP_CLEARANCE)
+  const pipeBottom = bottomCard
+    ? bottomCard.top + bottomCard.height + toPixels(PIPE_BOTTOM_CLEARANCE)
+    : size.height - toPixels(PIPE_BOTTOM_CLEARANCE)
+  const lastRightBottom = Math.max(...cardsOn('right').map(({ top, height }) => top + height))
+  const outletY = (lastRightBottom + (bottomCard ? bottomCard.top - signBlock : pipeBottom)) / 2
+  const placeOn = (side: PipeSide) =>
+    onSide(stations, side).flatMap(({ id }) => {
       const card = cardOf(id)
-      return { id, point: { x, y: card ? toWall(0, middleOf(card).y).y : 0 } }
+      if (!card) return []
+      const { x, y } = middleOf(card)
+      if (side === 'left') return [{ id, point: toWall(pipeLeft, y) }]
+      if (side === 'right') return [{ id, point: toWall(pipeRight, y) }]
+      return [{ id, point: toWall(x, side === 'top' ? pipeTop : pipeBottom) }]
     })
-  const placed = [
-    ...upSide('left', bottomLeft.x),
-    ...acrossPipe('top', topLeft, topRight, topLeft.y),
-    ...upSide('right', topRight.x),
-    ...acrossPipe('bottom', bottomRight, bottomLeft, bottomLeft.y)
-  ]
+  const placed = (['bottom', 'left', 'top', 'right'] as const).flatMap(placeOn)
   return {
-    corners,
-    stations: stations.flatMap(({ id }) => placed.find((station) => station.id === id) ?? [])
+    corners: {
+      bottomLeft: toWall(pipeLeft, pipeBottom),
+      topLeft: toWall(pipeLeft, pipeTop),
+      topRight: toWall(pipeRight, pipeTop)
+    },
+    ports: {
+      site: toWall(topCard ? middleOf(topCard).x : size.width / 2, toPixels(PIPE_PORT_INSET)),
+      outlet: toWall(pipeRight, outletY),
+      returnInlet: toWall(pipeRight, pipeBottom)
+    },
+    stations: stations.flatMap(({ id }) => placed.find((station) => station.id === id) ?? []),
+    signs: stations.flatMap(({ id }) => {
+      const card = cardOf(id)
+      if (!card) return []
+      const { x, y } = toWall(middleOf(card).x, card.top)
+      return [{ id, point: { x, y: y + PIPE_SIGN_GAP + PIPE_SIGN_HEIGHT / 2 } }]
+    })
   }
 }
 
 /**
- * Lists the points the flow passes in order: up the left side, across the top, down the right
- * side and back along the bottom. The bottom right corner starts the return pipe's colour.
- * @param frame The frame's corners and the stations' points.
+ * Lists the points each pipe passes, in flow order. The main pipe comes out of the wall under
+ * Sentry's explanation, runs through Sentry, up the AI side, across the top through the pull
+ * request and down the CI side back into the wall. The second pipe comes out of the wall under
+ * the hero and drops into the pull request.
+ * @param frame Where the corners, ports and stations are.
  * @param stations Every station, in flow order.
- * @param returnLane The workflow the bottom pipe carries.
- * @returns The waypoints, starting at the bottom left corner.
+ * @param returnLane The workflow the pipe from Sentry carries.
+ * @param siteLane The workflow the pipe from the hero carries.
+ * @returns The main pipe's waypoints, then the hero's.
  */
-export const buildPipeWaypoints = (
+export const buildPipeChains = (
   frame: PipeFrame,
   stations: PipeStation[],
-  returnLane: PipeLaneId
-): PipeWaypoint[] => {
-  const [bottomLeft, topLeft, topRight, bottomRight] = frame.corners
+  returnLane: PipeLaneId,
+  siteLane: PipeLaneId
+): PipeWaypoint[][] => {
   const stationsOn = (side: PipeSide): PipeWaypoint[] =>
     onSide(stations, side).flatMap(({ id, lane }) => {
       const placed = frame.stations.find((station) => station.id === id)
-      return placed ? [{ point: placed.point, lane, stationId: id }] : []
+      return placed ? [{ point: placed.point, kind: 'station', lane, stationId: id }] : []
     })
-  const corner = (point: WallPoint, lane: PipeLaneId | null = null): PipeWaypoint => ({
-    point,
-    lane,
-    stationId: null
-  })
+  const bend = (
+    point: WallPoint,
+    kind: 'corner' | 'port',
+    lane: PipeLaneId | null = null
+  ): PipeWaypoint => ({ point, kind, lane, stationId: null })
+  const { corners, ports } = frame
   return [
-    corner(bottomLeft),
-    ...stationsOn('left'),
-    corner(topLeft),
-    ...stationsOn('top'),
-    corner(topRight),
-    ...stationsOn('right'),
-    corner(bottomRight, returnLane),
-    ...stationsOn('bottom')
+    [
+      bend(ports.returnInlet, 'port', returnLane),
+      ...stationsOn('bottom'),
+      bend(corners.bottomLeft, 'corner'),
+      ...stationsOn('left'),
+      bend(corners.topLeft, 'corner'),
+      ...stationsOn('top'),
+      bend(corners.topRight, 'corner'),
+      ...stationsOn('right'),
+      bend(ports.outlet, 'port')
+    ],
+    [bend(ports.site, 'port', siteLane), ...stationsOn('top')]
   ]
 }
 
 /**
- * Cuts the frame into straight runs between waypoints, closing the loop. Each run is painted in
- * the colour of the last waypoint before it that set one, and knows the next station the flow
- * reaches, so pointing at a station can light the pipe that leads into it.
- * @param waypoints The points the flow passes, in order, with at least one station.
+ * Cuts one pipe into straight runs between its waypoints. Each run carries the workflow of the
+ * last waypoint at or before its start that set one, and fills with liquid when the next station
+ * along starts; a tail past the last station fills after it.
+ * @param chain The waypoints of one pipe, in flow order, starting with one that sets a workflow.
+ * @param chainIndex Which pipe it is.
  * @returns The runs in flow order.
  */
-export const buildPipeSegments = (waypoints: PipeWaypoint[]): PipeSegment[] =>
-  waypoints.map((waypoint, index) => {
-    const next = waypoints[(index + 1) % waypoints.length]
-    const behind = [...waypoints.slice(index + 1), ...waypoints.slice(0, index + 1)].reverse()
-    const ahead = [...waypoints.slice(index + 1), ...waypoints]
+export const buildPipeSegments = (chain: PipeWaypoint[], chainIndex: number): PipeSegment[] =>
+  chain.slice(0, -1).map((waypoint, index) => {
+    const next = chain[index + 1]
+    const passed = chain.slice(0, index + 1).reverse()
     return {
       start: waypoint.point,
       end: next.point,
-      lane: behind.find(({ lane }) => lane !== null)?.lane ?? 'ai',
-      startsAtCorner: waypoint.stationId === null,
-      endsAtCorner: next.stationId === null,
-      leadsTo: ahead.find(({ stationId }) => stationId !== null)?.stationId ?? ''
+      lane: passed.find(({ lane }) => lane !== null)?.lane ?? 'site',
+      chain: chainIndex,
+      startsAtBend: waypoint.kind !== 'station',
+      endsAtBend: next.kind !== 'station',
+      leadsTo:
+        chain.slice(index + 1).find(({ stationId }) => stationId !== null)?.stationId ??
+        passed.find(({ stationId }) => stationId !== null)?.stationId ??
+        ''
     }
   })
+
+const lengthOf = ({ start, end }: PipeSegment): number =>
+  Math.hypot(end.x - start.x, end.y - start.y)
+
+/**
+ * Where a run's glass window goes: centred between the bend or fixture at either end and clear
+ * of both, no longer than the longest window, so the pipe stays metal either side of it. A run
+ * too short for one stays plain metal.
+ * @param segment The run.
+ * @returns The window from the run's start, or null.
+ */
+export const getRunWindow = (segment: PipeSegment): RunWindow | null => {
+  const keepClear = (atBend: boolean) =>
+    (atBend ? PIPE_ELBOW_RADIUS : PIPE_FIXTURE_REACH) + PIPE_WINDOW_MARGIN
+  const clearFrom = keepClear(segment.startsAtBend)
+  const room = lengthOf(segment) - clearFrom - keepClear(segment.endsAtBend)
+  const length = Math.min(room, PIPE_WINDOW_MAX_LENGTH)
+  return length >= PIPE_WINDOW_MIN_LENGTH ? { from: clearFrom + (room - length) / 2, length } : null
+}
+
+/**
+ * Times the liquid by how far it has flowed since a station started: along each pipe, from the
+ * first run that leads to the station, it fills one window after another, reaches the station,
+ * and goes on through any tail past it.
+ * @param segments The runs of every pipe, each pipe in flow order.
+ * @returns Every window with the distance it starts filling at, when the liquid reaches each
+ *   station, and when each station's last window is full.
+ */
+export const getFlowSchedule = (segments: PipeSegment[]): FlowSchedule => {
+  const groupOf = ({ chain, leadsTo }: PipeSegment) => `${chain}:${leadsTo}`
+  const startsAt = segments.map((segment, index) =>
+    segments
+      .slice(0, index)
+      .filter((other) => groupOf(other) === groupOf(segment))
+      .reduce((total, other) => total + lengthOf(other), 0)
+  )
+  const runs: ScheduledRun[] = segments.flatMap((segment, index) => {
+    const window = getRunWindow(segment)
+    return window ? [{ segment, window, flowFrom: startsAt[index] + window.from }] : []
+  })
+  const arrivals = segments.reduce<Record<string, number>>(
+    (found, segment, index) =>
+      segment.endsAtBend
+        ? found
+        : {
+            ...found,
+            [segment.leadsTo]: Math.max(
+              found[segment.leadsTo] ?? 0,
+              startsAt[index] + lengthOf(segment)
+            )
+          },
+    {}
+  )
+  const lengths = runs.reduce<Record<string, number>>(
+    (found, { segment, window, flowFrom }) => ({
+      ...found,
+      [segment.leadsTo]: Math.max(found[segment.leadsTo] ?? 0, flowFrom + window.length)
+    }),
+    arrivals
+  )
+  return { runs, arrivals, lengths }
+}
+
+/**
+ * How full a window is, once the liquid has flowed this far since its station started.
+ * @param run The window and where it starts filling.
+ * @param flowed Scene units the liquid has flowed.
+ * @returns From zero, empty, to one, full.
+ */
+export const getLiquidFill = ({ window, flowFrom }: ScheduledRun, flowed: number): number =>
+  Math.min(Math.max((flowed - flowFrom) / window.length, 0), 1)
+
+/**
+ * How long a station plays: until its last window is full and its moving part has settled.
+ * @param schedule The liquid's timetable.
+ * @param stationId The station.
+ * @returns Seconds from the station starting.
+ */
+export const getPlaySeconds = (schedule: FlowSchedule, stationId: string): number =>
+  Math.max(
+    (schedule.lengths[stationId] ?? 0) / PIPE_LIQUID_SPEED,
+    (schedule.arrivals[stationId] ?? 0) / PIPE_LIQUID_SPEED + PIPE_MOVE_DURATION
+  )
 
 /**
  * The turn about the axis out of the wall that points a fixture's up along the pipe.
@@ -262,15 +360,16 @@ export const getPixelRatio = (devicePixelRatio: number, width: number, height: n
   )
 
 /**
- * How far a moving part of a fixture is turned, a moment after its station was pointed at. At
- * zero every part is at rest.
- * @param kind A handwheel, a pump's impeller, a gauge needle or the logo.
- * @param seconds Time since the part started moving.
+ * How far a fixture's moving part has turned since the liquid reached its station. It moves
+ * once and stops: a handwheel opens, a pump spins down, a gauge's needle rises to its reading.
+ * @param kind A handwheel, a pump's impeller or a gauge needle.
+ * @param seconds Time since the part started moving; zero or less is at rest.
  * @returns The angle, in radians.
  */
 export const getMoverAngle = (kind: FixtureMover['kind'], seconds: number): number => {
-  if (kind === 'fan') return seconds * PIPE_FAN_SPEED
-  if (kind === 'wheel') return Math.sin(seconds * PIPE_WHEEL_SPEED) * PIPE_WHEEL_SWING
-  if (kind === 'logo') return Math.sin(seconds * PIPE_LOGO_SPEED) * PIPE_LOGO_SWAY
-  return PIPE_NEEDLE_REST + (PIPE_NEEDLE_SWEEP * (1 - Math.cos(seconds * PIPE_NEEDLE_SPEED))) / 2
+  const progress = Math.min(Math.max(seconds / PIPE_MOVE_DURATION, 0), 1)
+  const eased = 1 - (1 - progress) ** EASE_POWER
+  if (kind === 'fan') return eased * PIPE_FAN_TURNS * FULL_TURN
+  if (kind === 'wheel') return eased * PIPE_WHEEL_TURN
+  return PIPE_NEEDLE_REST + eased * (PIPE_NEEDLE_READING - PIPE_NEEDLE_REST)
 }

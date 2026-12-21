@@ -542,38 +542,47 @@ export const CITY_MAX_PIXEL_RATIO = 2
 
 /** The workflows, painted like colour-coded plumbing. */
 export const PIPE_LANES: PipeLane[] = [
+  { id: 'site', title: 'Site', color: 0xf2dca8 },
   { id: 'ai', title: 'AI', color: 0xc3b4e6 },
   { id: 'ci', title: 'CI', color: 0xa9d8c3 },
   { id: 'debug', title: 'Debug', color: 0xe6aebd }
 ]
-/** The workflow the thin pipe back along the bottom carries, from the live site to Claude Code. */
+/** The thin pipe that brings errors from the live site back to the AI side. */
 export const PIPE_RETURN_LANE: PipeLaneId = 'debug'
+/** The pipe out of the wall under the hero, the live site, that feeds the pull request. */
+export const PIPE_SITE_LANE: PipeLaneId = 'site'
 
 /**
- * Every station in the order the flow reaches it: up the left side from Claude Code to the pull
- * request on top, down the right side to the live site, and back along the bottom. Nothing here
- * names a host, an account or a secret.
+ * Every station in the order the flow reaches it: Sentry on its own at the bottom, up the AI side
+ * from the issue it files to the pull request on top, then down the CI side to the deploy, which
+ * runs back into the wall to the live site. Nothing here names a host, an account or a secret.
  */
 export const PIPE_STATIONS: PipeStation[] = [
   {
-    id: 'claude-code',
-    lane: 'ai',
-    side: 'left',
-    fixture: 'pump',
-    title: 'Claude Code',
-    text: 'A request in a session, or an issue that mentions @claude, starts the agent. It reads the repository rules first: how code is written here, how it is tested and when a change counts as done.',
-    diagram: [
-      ['request', 'bug issue'],
-      ['AGENTS.md', 'scoped rules', 'skills']
-    ]
+    id: 'sentry',
+    lane: 'debug',
+    side: 'bottom',
+    fixture: 'gauge',
+    title: 'Sentry',
+    text: 'Errors on this page reach Sentry with the release that shipped them, and the source maps turn them back into readable stack traces. A new error trips an alert rule that files a bug issue for Claude.',
+    diagram: [['error'], ['source map'], ['stack trace'], ['bug issue']]
   },
   {
     id: 'issue',
     lane: 'ai',
     side: 'left',
     fixture: 'tank',
-    title: 'Issue and branch',
-    text: 'Every change gets an issue that says what and why, and a fresh branch named after it, cut from main.'
+    title: 'Issue',
+    text: 'Every change starts as an issue that says what and why: a request of mine, or a bug Sentry filed.'
+  },
+  {
+    id: 'claude-code',
+    lane: 'ai',
+    side: 'left',
+    fixture: 'pump',
+    title: 'Claude Code',
+    text: 'An issue that mentions @claude, or a request in a session, starts the agent. It reads the repository rules first, then cuts a fresh branch named after the issue.',
+    diagram: [['issue', 'request'], ['AGENTS.md', 'scoped rules', 'skills'], ['branch']]
   },
   {
     id: 'code',
@@ -596,7 +605,7 @@ export const PIPE_STATIONS: PipeStation[] = [
     id: 'pull-request',
     lane: 'ci',
     side: 'top',
-    fixture: 'valve',
+    fixture: 'tank',
     title: 'Pull request',
     text: 'Opened as a draft at the first commit, with a screenshot, a GIF and a manual test. It is marked ready once every check is green, and a person reviews and merges it.'
   },
@@ -641,43 +650,17 @@ export const PIPE_STATIONS: PipeStation[] = [
     side: 'right',
     fixture: 'pump',
     title: 'Deploy',
-    text: 'The workflow reaches the server over SSH, pulls the new image and recreates the container, then clears out old images. Lighthouse then scores the live page.',
-    diagram: [['SSH'], ['pull image'], ['recreate container'], ['prune old images']]
-  },
-  {
-    id: 'site',
-    lane: 'ci',
-    side: 'right',
-    fixture: 'badge',
-    title: 'cnotv.xyz',
-    text: 'A small web server in the container serves the built files. Hashed assets are cached for a year; the page itself never is, so a deploy shows up on the next visit.'
-  },
-  {
-    id: 'sentry',
-    lane: 'debug',
-    side: 'bottom',
-    fixture: 'gauge',
-    title: 'Sentry',
-    text: 'Errors on this page reach Sentry with the release that shipped them, and the source maps turn them back into readable stack traces.',
-    diagram: [['error'], ['source map'], ['stack trace']]
-  },
-  {
-    id: 'alert',
-    lane: 'debug',
-    side: 'bottom',
-    fixture: 'valve',
-    title: 'Alert rule',
-    text: 'A new error trips an alert rule that files a bug issue on GitHub for @claude, and the loop starts again.'
+    text: 'The workflow reaches the server over SSH, pulls the new image and recreates the container, so the page you are reading is served from it. Lighthouse then scores the live page.',
+    diagram: [['SSH'], ['pull image'], ['recreate container'], ['live page']]
   }
 ]
 
+/** The section's anchor, which the hero's scroll arrow leads to. */
+export const PIPES_ID = 'pipes'
 /** The section's name and what it shows, for screen readers and search. */
 export const PIPE_TITLE = 'How this page is made'
 export const PIPE_SUMMARY =
-  'Claude Code writes each change and opens a pull request, CI checks it and ships it to the server, and Sentry sends what breaks back to Claude.'
-/** The station a visitor is looking at, and what its explanation is tagged with. */
-export const PIPE_HERE_STATION = 'site'
-export const PIPE_HERE_LABEL = 'You are here'
+  'From this page, Claude Code writes each change up the AI side into a pull request, CI checks it and ships it down the other side back to the server, and Sentry sends what breaks back to Claude.'
 
 /**
  * How many CSS pixels a scene unit covers, so pipes keep their thickness at any page width, and
@@ -690,7 +673,7 @@ export const PIPE_NARROW_QUERY = '(width <= 640px)'
 
 /** The longest side of the drawing buffer, in device pixels; phones refuse anything larger. */
 export const PIPE_MAX_CANVAS_SIZE = 4096
-/** Pipe sizes, in scene units: the frame, the thin return pipe and the bend of every elbow. */
+/** Pipe sizes, in scene units: the main pipes, the thin return pipe and the bend of every elbow. */
 export const PIPE_RADIUS = 0.32
 export const PIPE_RETURN_RADIUS = 0.2
 export const PIPE_ELBOW_RADIUS = 0.9
@@ -699,19 +682,40 @@ export const PIPE_FLANGE_SCALE = 1.45
 export const PIPE_FLANGE_THICKNESS = 0.14
 /** How far either side of a station its fixture reaches along the pipe, where its flanges are. */
 export const PIPE_FIXTURE_REACH = 1.5
-/** Stations closer than this on one pipe are spread out evenly along it instead. */
-export const PIPE_FIXTURE_SPACING = 3.5
+/**
+ * Clear wall, in scene units: between the top pipe and the pull request's sign, under the
+ * Sentry explanation for the bottom pipe, and from the top of the section to where the pipe from
+ * the hero comes out of the wall.
+ */
+export const PIPE_TOP_CLEARANCE = 2.5
+export const PIPE_BOTTOM_CLEARANCE = 2.5
+export const PIPE_PORT_INSET = 1.5
 export const PIPE_RADIAL_SEGMENTS = 20
 export const PIPE_ROUND_SEGMENTS = 24
 export const PIPE_ELBOW_SEGMENTS = 12
-/** The chevrons that run through a pipe into the station pointed at. */
-export const PIPE_STRIPE_SPACING = 1.1
-export const PIPE_STRIPE_SPEED = 1.4
-export const PIPE_STRIPE_TEXTURE_SIZE = 64
-export const PIPE_STRIPE_OPACITY = 0.85
-/** As shares of one stripe: the tip and tail along the pipe, the line width and how far each arm spreads round it. */
-export const PIPE_STRIPE_SHAPE = { tip: 0.25, tail: 0.65, width: 0.12, spread: 0.18 }
-/** Cream fixtures, slate fittings and an ink needle, so the painted pipes carry the colour. */
+
+/**
+ * The glass window in the middle of each run where the liquid shows: how far it keeps from the
+ * fittings at either end, the shortest and longest it may be, how much of the pipe the liquid
+ * fills across, and how fast it flows, in scene units a second.
+ */
+export const PIPE_WINDOW_MARGIN = 1.2
+export const PIPE_WINDOW_MIN_LENGTH = 1.5
+export const PIPE_WINDOW_MAX_LENGTH = 12
+export const PIPE_LIQUID_SCALE = 0.72
+export const PIPE_LIQUID_SPEED = 12
+/** Pale glass, so an empty window still reads as a tube against the dark page. */
+export const PIPE_GLASS_COLOR = 0xe8eef6
+export const PIPE_GLASS_OPACITY = 0.3
+
+/**
+ * Brushed steel pipes and fittings that pick up the room around them, matte cream fixtures, and
+ * the workflow's colour on each fixture's metal trim and in the liquid.
+ */
+export const PIPE_STEEL_COLOR = 0xc4cbd6
+export const PIPE_METALNESS = 0.75
+export const PIPE_METAL_ROUGHNESS = 0.32
+export const PIPE_ENVIRONMENT_INTENSITY = 0.7
 export const PIPE_FIXTURE_COLOR = 0xeee5d4
 export const PIPE_FITTING_COLOR = 0x7d8aa6
 export const PIPE_NEEDLE_COLOR = 0x26324d
@@ -723,27 +727,40 @@ export const PIPE_SHADOW_OPACITY = 0.3
 /** The key light comes from the top left, in front of the wall. */
 export const PIPE_LIGHT_DIRECTION = [-0.5, 0.8, 1] as const
 export const PIPE_CAMERA_DISTANCE = 30
-/** How brightly a station glows in its workflow's colour while it is pointed at. */
-export const PIPE_HOVER_GLOW = 0.35
-/** This page's logo on the live site's badge, as wide as this. */
-export const PIPE_LOGO_WIDTH = 1.9
-/** Periwinkle, the hero's lit lettering, so the logo stands out from the dark page. */
-export const PIPE_LOGO_COLOR = 0xb4c6f0
-export const PIPE_LOGO_MODEL = 'cnotv.glb'
+
 /**
- * How a pointed at station's moving part runs, in radians and seconds: a handwheel rocks, a pump
- * spins, a gauge's needle sweeps from rest into the red and back, and the logo turns to and fro.
+ * The metal sign over each explanation with the step's name stamped in it, in scene units: its
+ * height, how far it stands off the wall, the space between it and the explanation, the margin
+ * round the name, how tall the letters are, and the rivets in its corners.
  */
-export const PIPE_WHEEL_SWING = 1.2
-export const PIPE_WHEEL_SPEED = 2.4
-export const PIPE_FAN_SPEED = 6
-export const PIPE_NEEDLE_REST = -0.7
-export const PIPE_NEEDLE_SWEEP = 2.6
-export const PIPE_NEEDLE_SPEED = 1.8
-export const PIPE_LOGO_SWAY = 0.5
-export const PIPE_LOGO_SPEED = 1.5
-/** The red end of a gauge's dial, as needle angles from straight up, turning left. */
-export const PIPE_GAUGE_ALARM_START = 1.5
+export const PIPE_SIGN_HEIGHT = 1.8
+export const PIPE_SIGN_DEPTH = 0.12
+export const PIPE_SIGN_GAP = 0.8
+export const PIPE_SIGN_PADDING = 0.9
+export const PIPE_SIGN_LETTER_HEIGHT = 0.75
+export const PIPE_SIGN_LETTER_SPACING = '0.18em'
+export const PIPE_SIGN_RIVET_RADIUS = 0.08
+export const PIPE_SIGN_RIVET_INSET = 0.3
+/** Texture pixels per scene unit, sharp on a screen of two device pixels per CSS pixel. */
+export const PIPE_SIGN_TEXTURE_DENSITY = 64
+/** Brushed steel, lighter at the top, with the name stamped in ink and lit along its lower edge. */
+export const PIPE_SIGN_COLOR = 0xc9ced8
+export const PIPE_SIGN_SHADE = 0xa9b0be
+export const PIPE_SIGN_INK = 0x26324d
+export const PIPE_SIGN_HIGHLIGHT = 0xf4f6fa
+
+/**
+ * How a station's moving part runs once the liquid reaches it, in radians and seconds, then
+ * stops: a handwheel opens, a pump spins down, a gauge's needle rises to its reading.
+ */
+export const PIPE_MOVE_DURATION = 1.6
+export const PIPE_WHEEL_TURN = 4.7
+export const PIPE_FAN_TURNS = 3
+/** A needle's angle from straight up, positive to the left: it rises clockwise from zero. */
+export const PIPE_NEEDLE_REST = 2.2
+export const PIPE_NEEDLE_READING = -0.4
+/** The red at the high end of a gauge's dial, down on the right, in needle angles. */
+export const PIPE_GAUGE_ALARM_START = -2.3
 export const PIPE_GAUGE_ALARM_LENGTH = 0.8
 /** Each fixture's parts in scene units, built round a pipe running up through it, facing the visitor. */
 export const PIPE_FIXTURE_SHAPES = {
@@ -776,6 +793,5 @@ export const PIPE_FIXTURE_SHAPES = {
     needleWidth: 0.08,
     needleLength: 0.66,
     hubRadius: 0.11
-  },
-  badge: { radius: 1.35, depth: 0.25, faceRadius: 1.2 }
+  }
 }

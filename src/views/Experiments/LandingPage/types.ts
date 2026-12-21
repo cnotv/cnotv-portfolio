@@ -215,16 +215,16 @@ export interface WallPoint {
   y: number
 }
 
-/** The workflows the pipe works carry, each painted in its own colour. */
-export type PipeLaneId = 'ai' | 'ci' | 'debug'
+/** The workflows the pipe works carry, each in its own colour, and the live site that feeds them. */
+export type PipeLaneId = 'site' | 'ai' | 'ci' | 'debug'
 
 /** The plumbing fixture that stands for a station. */
-export type FixtureKind = 'tank' | 'valve' | 'pump' | 'gauge' | 'badge'
+export type FixtureKind = 'tank' | 'valve' | 'pump' | 'gauge'
 
-/** Which pipe of the frame a station sits on: up the left, across the top, down the right, back along the bottom. */
+/** Which pipe a station sits on: up the left, across the top, down the right, along the bottom. */
 export type PipeSide = 'left' | 'top' | 'right' | 'bottom'
 
-/** A workflow: its name and the colour its pipes are painted. */
+/** A workflow: its name and the colour its pipes and liquid are. */
 export interface PipeLane {
   id: PipeLaneId
   title: string
@@ -259,49 +259,72 @@ export interface PlacedCard {
   height: number
 }
 
-/** The frame's corners in flow order (bottom left, top left, top right, bottom right) and where each station sits. */
-export interface PipeFrame {
-  corners: WallPoint[]
-  stations: { id: string; point: WallPoint }[]
+/** A point on the wall that belongs to one station: its fixture, or its sign. */
+interface StationPoint {
+  id: string
+  point: WallPoint
 }
 
-/** A point the flow passes: a corner, which may start a new workflow's colour, or a station. */
+/**
+ * Where the pipes go on the wall: the three corners they turn, the three places they come out
+ * of the wall or go back into it, and every station's fixture and sign.
+ */
+export interface PipeFrame {
+  corners: { bottomLeft: WallPoint; topLeft: WallPoint; topRight: WallPoint }
+  ports: { site: WallPoint; outlet: WallPoint; returnInlet: WallPoint }
+  stations: StationPoint[]
+  signs: StationPoint[]
+}
+
+/** A point the flow passes: a station, a corner, or a port where the pipe meets the wall. */
 export interface PipeWaypoint {
   point: WallPoint
+  kind: 'station' | 'corner' | 'port'
+  /** The workflow the pipe carries from here on, or null to keep the one before. */
   lane: PipeLaneId | null
   stationId: string | null
 }
 
-/** A straight run of pipe between two waypoints, in its workflow's colour. */
+/** A straight run of pipe between two waypoints of one chain, in its workflow's colour. */
 export interface PipeSegment {
   start: WallPoint
   end: WallPoint
   lane: PipeLaneId
-  startsAtCorner: boolean
-  endsAtCorner: boolean
-  /** The next station the flow reaches along this run. */
+  /** Which pipe it belongs to: the main one, or the one from the hero. */
+  chain: number
+  /** Whether a bend into the next run, or into the wall, takes the place of each end. */
+  startsAtBend: boolean
+  endsAtBend: boolean
+  /** The station whose liquid fills this run: the next one along, or the last one for a tail. */
   leadsTo: string
 }
 
-/** A part of a fixture that moves while its station is pointed at. */
+/** Where a run's glass window lies along it, from its start, in scene units. */
+export interface RunWindow {
+  from: number
+  length: number
+}
+
+/** When a run's window fills, in scene units the liquid has flowed since its station started. */
+export interface ScheduledRun {
+  segment: PipeSegment
+  window: RunWindow
+  flowFrom: number
+}
+
+/** The liquid's timetable: each window, and how far the liquid flows to reach each station. */
+export interface FlowSchedule {
+  runs: ScheduledRun[]
+  arrivals: Record<string, number>
+  /** How far the liquid flows before the last window of each station is full. */
+  lengths: Record<string, number>
+}
+
+/** A part of a fixture that moves once the liquid reaches its station. */
 export interface FixtureMover {
   object: THREE.Object3D
-  kind: 'wheel' | 'fan' | 'needle' | 'logo'
+  kind: 'wheel' | 'fan' | 'needle'
   stationId: string
-}
-
-/** The stripes over a run of pipe that show the flow into a station while it is pointed at. */
-export interface FlowSleeve {
-  object: THREE.Object3D
-  leadsTo: string
-}
-
-/** A station's fixture in the scene, with the materials that glow while it is pointed at. */
-export interface StationFixture {
-  id: string
-  object: THREE.Group
-  materials: THREE.MeshStandardMaterial[]
-  laneColor: number
 }
 
 /** The pipe works scene, ready to lay out to the page and render into its own canvas. */
@@ -310,12 +333,19 @@ export interface PipeWorksStage {
   scene: THREE.Scene
   camera: THREE.OrthographicCamera
   light: THREE.DirectionalLight
-  /** The pipes and fixtures, built again whenever the explanations beside them move. */
+  /** The pipes, fixtures and signs, built again whenever the explanations beside them move. */
   works: THREE.Group
-  stations: StationFixture[]
   movers: FixtureMover[]
-  sleeves: FlowSleeve[]
-  flowTexture: THREE.Texture
-  /** This page's logo, kept across layouts and set on the live site's fixture. */
-  logo: THREE.Object3D
+  /** One instance of liquid per window, stretched along its run as it fills. */
+  liquid: THREE.InstancedMesh | null
+  schedule: FlowSchedule
+}
+
+/** What the pipe works are fitted to: the canvas size, the frame and the page's lettering. */
+export interface PipeWorksLayout {
+  width: number
+  height: number
+  frame: PipeFrame
+  pixelsPerUnit: number
+  fontFamily: string
 }
