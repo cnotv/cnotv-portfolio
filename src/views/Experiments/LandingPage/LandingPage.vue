@@ -49,7 +49,6 @@ import {
   OWNER_PROFESSION,
   OWNER_SUMMARY,
   OWNER_PROFILES,
-  BUILD_NOTES,
   SITE_LINKS
 } from './config'
 import type { LogoJumpPath, LogoRest, HeroLook, HeroLookParts } from './types'
@@ -933,23 +932,6 @@ onUnmounted(() => {
           <ul class="landing-page__notes-list">
             <li v-for="site in SITE_LINKS" :key="site.url">
               <a class="landing-page__note" :href="site.url">{{ site.label }}</a>
-              (<a
-                class="landing-page__note"
-                :href="site.repository"
-                :aria-label="`${site.label} source code`"
-                target="_blank"
-                rel="noopener"
-                >code</a
-              >)
-            </li>
-          </ul>
-        </nav>
-        <nav class="landing-page__notes" aria-label="How this page was built">
-          <ul class="landing-page__notes-list">
-            <li v-for="note in BUILD_NOTES" :key="note.url">
-              <a class="landing-page__note" :href="note.url" target="_blank" rel="noopener">
-                {{ note.label }}
-              </a>
             </li>
           </ul>
         </nav>

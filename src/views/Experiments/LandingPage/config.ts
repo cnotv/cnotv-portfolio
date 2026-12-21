@@ -290,40 +290,11 @@ export const OWNER_PROFILES = [
   { label: 'LinkedIn', icon: 'linkedin', url: 'https://www.linkedin.com/in/leogiuseppe/' },
   { label: 'GitHub', icon: 'github', url: 'https://github.com/cnotv' }
 ]
-/** The other cnotv sites, each with the repository it is built from. */
+/** The other cnotv sites. */
 export const SITE_LINKS = [
-  {
-    label: 'Games',
-    url: 'https://games.cnotv.xyz',
-    repository: 'https://github.com/cnotv/games-lobby'
-  },
-  {
-    label: 'Strudel',
-    url: 'https://strudel.cnotv.xyz',
-    repository: 'https://github.com/cnotv/strudel-node-editor'
-  },
-  {
-    label: 'Lab',
-    url: 'https://lab.cnotv.xyz',
-    repository: 'https://github.com/cnotv/generative-art'
-  },
-  {
-    label: 'Portfolio',
-    url: 'https://cnotv.xyz',
-    repository: 'https://github.com/cnotv/cnotv-portfolio'
-  }
-]
-/** Where to read how this page was built: its journey, the tutorials and the toolkit behind it. */
-export const BUILD_NOTES = [
-  {
-    label: 'The journey',
-    url: 'https://cnotv.github.io/generative-art/docs/docs/journey/homepage-sleeping-logo-and-skills-city'
-  },
-  { label: 'Tutorials', url: 'https://cnotv.github.io/generative-art/docs/docs/category/guides' },
-  {
-    label: 'Toolkit docs',
-    url: 'https://cnotv.github.io/generative-art/docs/docs/packages/threejs'
-  }
+  { label: 'Games', url: 'https://games.cnotv.xyz' },
+  { label: 'Strudel', url: 'https://strudel.cnotv.xyz' },
+  { label: 'Lab', url: 'https://lab.cnotv.xyz' }
 ]
 
 /** Each employer's LinkedIn page, linked from the drawers. */
