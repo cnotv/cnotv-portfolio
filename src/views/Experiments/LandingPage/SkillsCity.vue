@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { assetsRelease } from '@webgamekit/threejs'
 import { Button } from '@/components/ui/button'
 import SkillDrawer from './SkillDrawer.vue'
+import LcdScreen from './LcdScreen.vue'
 import { SKILL_AREAS, SKILLS_CITY_MODEL, OWNER_SUMMARY } from './config'
 import {
   createCityStage,
@@ -15,7 +16,6 @@ import {
 import type { SkillsCityStage, CanvasRect } from './types'
 
 const MILLISECONDS_PER_SECOND = 1000
-const PERCENT = 100
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const hovered = ref<string | null>(null)
@@ -25,13 +25,6 @@ const openedArea = computed(
   () => SKILL_AREAS.find(({ district }) => district === opened.value) ?? null
 )
 const screenRect = ref<CanvasRect | null>(null)
-const screenStyle = computed(() =>
-  screenRect.value
-    ? Object.fromEntries(
-        Object.entries(screenRect.value).map(([edge, fraction]) => [edge, `${fraction * PERCENT}%`])
-      )
-    : undefined
-)
 
 let stage: SkillsCityStage | null = null
 let frameId = 0
@@ -118,25 +111,14 @@ onUnmounted(() => {
       @pointerleave="setHovered(null)"
       @click="onClick"
     />
-    <!-- Laid over the blank screen on the sign behind the city, so its text stays sharp. -->
-    <div v-if="screenStyle" class="skills-city__lcd" :style="screenStyle" aria-hidden="true">
-      <!-- Keyed on the district so the typing effect replays for every new one. -->
-      <div :key="hovered ?? 'idle'" class="skills-city__lcd-screen">
-        <!-- The signs in the city already name the district, so only a phone's screen needs it. -->
-        <template v-if="hoveredArea">
-          <p class="skills-city__lcd-title skills-city__lcd-title--district">
-            {{ hoveredArea.title }}
-          </p>
-          <p class="skills-city__lcd-line skills-city__lcd-line--district">
-            {{ hoveredArea.line }}
-          </p>
-        </template>
-        <template v-else>
-          <p class="skills-city__lcd-title">What I work on</p>
-          <p class="skills-city__lcd-line">{{ OWNER_SUMMARY }}</p>
-        </template>
-      </div>
-    </div>
+    <!-- The signs in the city already name the district, so only a phone's screen shows it. -->
+    <LcdScreen
+      v-if="screenRect"
+      :rect="screenRect"
+      :title="hoveredArea?.title ?? 'What I work on'"
+      :line="hoveredArea?.line ?? OWNER_SUMMARY"
+      :describing="Boolean(hoveredArea)"
+    />
     <!-- The districts as buttons for keyboards and screen readers: hidden until one has focus,
          then shown as a row under the city. -->
     <ul class="skills-city__explore" aria-label="Areas of work">
@@ -189,93 +171,5 @@ onUnmounted(() => {
 
 .skills-city__canvas--pointing {
   cursor: pointer;
-}
-
-/* An LED display on the sign's screen: the sign's own metal frame is its bezel. */
-.skills-city__lcd {
-  position: absolute;
-  container-type: size;
-  pointer-events: none;
-}
-
-.skills-city__lcd-screen {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0 var(--spacing-4);
-  background-color: var(--color-lcd-surface);
-  background-image: var(--lcd-scanlines);
-  font-family: var(--font-mono);
-  text-align: center;
-  text-transform: uppercase;
-  text-shadow: var(--shadow-lcd-glow);
-}
-
-.skills-city__lcd-title,
-.skills-city__lcd-line {
-  margin: 0;
-}
-
-.skills-city__lcd-title {
-  color: var(--color-lcd-text);
-  font-size: var(--font-size-lcd-title);
-  letter-spacing: 0.12em;
-}
-
-.skills-city__lcd-line {
-  margin-top: var(--spacing-1);
-  color: var(--color-lcd-text);
-  font-size: var(--font-size-lcd-line);
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-}
-
-.skills-city__lcd-title--district {
-  display: none;
-}
-
-.skills-city__lcd-line--district {
-  margin-top: 0;
-  font-size: var(--font-size-lcd-description);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .skills-city__lcd-title,
-  .skills-city__lcd-line {
-    animation: skills-city-type 0.7s steps(28) both;
-  }
-
-  .skills-city__lcd-line {
-    animation-delay: 0.25s;
-  }
-
-  .skills-city__lcd-line--district {
-    animation-delay: 0s;
-  }
-}
-
-@keyframes skills-city-type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  to {
-    clip-path: inset(0);
-  }
-}
-
-/* On a phone the screen is too small for a sentence and the signs are too small to read, so it
-   shows the name instead, larger. */
-@container (width < 15rem) {
-  .skills-city__lcd-line {
-    display: none;
-  }
-
-  .skills-city__lcd-title,
-  .skills-city__lcd-title--district {
-    display: block;
-    font-size: var(--font-size-lcd-title-compact);
-  }
 }
 </style>
