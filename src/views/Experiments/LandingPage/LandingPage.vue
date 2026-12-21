@@ -14,6 +14,7 @@ import LoadingOverlay from '@/components/LoadingOverlay.vue'
 import SkillsCity from './SkillsCity.vue'
 import { getHeroFrustum, getHeroScrollFade } from './heroFrame'
 import MarketSectors from './MarketSectors.vue'
+import WorkflowPipes from './WorkflowPipes.vue'
 import ContourBackdrop from './ContourBackdrop.vue'
 import { Github, Linkedin, Smartphone } from 'lucide-vue-next'
 import { createTimelineManager, animateTimeline } from '@webgamekit/animation'
@@ -909,6 +910,7 @@ onUnmounted(() => {
         <SkillsCity />
       </section>
       <MarketSectors class="landing-page__section" />
+      <WorkflowPipes class="landing-page__section" />
       <footer class="landing-page__footer">
         <nav class="landing-page__profiles" aria-label="Profiles">
           <a

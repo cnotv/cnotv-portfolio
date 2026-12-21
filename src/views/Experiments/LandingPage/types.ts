@@ -208,3 +208,87 @@ export interface HeroLookParts {
   reflectionShift: THREE.IUniform<number>
   reflectionBlur: THREE.IUniform<number>
 }
+
+/** A point on the floor of the pipe works, in scene units. */
+export interface GroundPoint {
+  x: number
+  z: number
+}
+
+/** The three workflows the pipe works carry, each painted in its own colour. */
+export type PipeLaneId = 'ai' | 'ci' | 'debug'
+
+/** The plumbing fixture that stands for a station. */
+export type FixtureKind = 'tank' | 'valve' | 'pump' | 'gauge' | 'outlet'
+
+/** A workflow: its name, the colour its pipes are painted and where its pipe marker sits. */
+export interface PipeLane {
+  id: PipeLaneId
+  title: string
+  color: number
+  marker: readonly [number, number]
+}
+
+/** One step of the loop, as a fixture on the pipe, and what its LCD line tells a visitor. */
+export interface PipeStation {
+  id: string
+  lane: PipeLaneId
+  fixture: FixtureKind
+  title: string
+  line: string
+  position: readonly [number, number]
+}
+
+/** A straight run of pipe between two corners or stations, painted in its workflow's colour. */
+export interface PipeSegment {
+  start: GroundPoint
+  end: GroundPoint
+  lane: PipeLaneId
+  startsAtCorner: boolean
+  endsAtCorner: boolean
+}
+
+/** A part of a fixture that moves: a handwheel, a fan or a gauge needle. */
+export interface FixtureMover {
+  object: THREE.Object3D
+  kind: 'wheel' | 'fan' | 'needle'
+  phase: number
+}
+
+/** Which way a label hangs from its point: off the side of the loop it is on, or on the point. */
+export type LabelSide = 'above' | 'below' | 'left' | 'right' | 'centre'
+
+/** Where a label sits on the canvas, as fractions of its width and height, and which way it hangs. */
+export interface CanvasLabel {
+  left: number
+  top: number
+  side: LabelSide
+}
+
+/** A station's fixture in the scene, with what it needs to glow and to place its label. */
+export interface StationFixture {
+  id: string
+  object: THREE.Group
+  /** The fixture's own materials, which glow in its workflow's colour while it is pointed at. */
+  materials: THREE.MeshStandardMaterial[]
+  laneColor: number
+  /** The side of the pipe facing out of the loop, where its label goes. */
+  outward: GroundPoint
+}
+
+/** The pipe works scene, ready to render into its own canvas. */
+export interface PipeWorksStage {
+  renderer: THREE.WebGLRenderer
+  scene: THREE.Scene
+  camera: THREE.OrthographicCamera
+  /** Everything on the floor, turned to face the camera and a further quarter turn on a tall canvas. */
+  works: THREE.Group
+  stations: StationFixture[]
+  movers: FixtureMover[]
+  /** The stripes painted along every pipe, slid along to show the flow. */
+  flowTexture: THREE.Texture
+  /** The control panel in the middle of the loop, always turned to the camera. */
+  panel: THREE.Group
+  /** The blank screen on the panel, which the page's LED display covers. */
+  screen: THREE.Object3D
+}
