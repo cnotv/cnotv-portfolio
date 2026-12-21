@@ -14,6 +14,7 @@ import LoadingOverlay from '@/components/LoadingOverlay.vue'
 import SkillsCity from './SkillsCity.vue'
 import { getHeroFrustum, getHeroScrollFade } from './heroFrame'
 import MarketSectors from './MarketSectors.vue'
+import WorkflowPipes from './WorkflowPipes.vue'
 import ContourBackdrop from './ContourBackdrop.vue'
 import { Github, Linkedin, Smartphone } from 'lucide-vue-next'
 import { createTimelineManager, animateTimeline } from '@webgamekit/animation'
@@ -49,7 +50,9 @@ import {
   OWNER_PROFESSION,
   OWNER_SUMMARY,
   OWNER_PROFILES,
-  SITE_LINKS
+  SITE_LINKS,
+  PIPE_TITLE,
+  PIPES_ID
 } from './config'
 import type { LogoJumpPath, LogoRest, HeroLook, HeroLookParts } from './types'
 import { createHeroLook, registerLookElements, refreshLookElements, getNextLook } from './heroLook'
@@ -64,8 +67,8 @@ const page = ref<HTMLElement | null>(null)
 const hero = ref<HTMLElement | null>(null)
 const heroCover = ref<HTMLElement | null>(null)
 const PROFILE_ICONS: Record<string, Component> = { linkedin: Linkedin, github: Github }
-const skills = ref<HTMLElement | null>(null)
-const scrollToSkills = (): void => skills.value?.scrollIntoView({ behavior: 'smooth' })
+const scrollToPipes = (): void =>
+  document.getElementById(PIPES_ID)?.scrollIntoView({ behavior: 'smooth' })
 const route = useRoute()
 // The finish is picked in the Config panel, or with ?look= in the address to share one.
 const requestedLook = typeof route.query.look === 'string' ? route.query.look : ''
@@ -881,9 +884,9 @@ onUnmounted(() => {
       <p class="landing-page__profession">{{ OWNER_PROFESSION }}</p>
       <a
         class="landing-page__scroll"
-        href="#skills"
-        aria-label="Scroll to skills"
-        @click.prevent="scrollToSkills"
+        :href="`#${PIPES_ID}`"
+        :aria-label="`Scroll to ${PIPE_TITLE.toLowerCase()}`"
+        @click.prevent="scrollToPipes"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" class="landing-page__scroll-icon">
           <path d="M6 9l6 6 6-6" />
@@ -893,12 +896,8 @@ onUnmounted(() => {
     </header>
     <div class="landing-page__content">
       <ContourBackdrop />
-      <section
-        id="skills"
-        ref="skills"
-        class="landing-page__section"
-        aria-labelledby="skills-title"
-      >
+      <WorkflowPipes :id="PIPES_ID" class="landing-page__section" />
+      <section id="skills" class="landing-page__section" aria-labelledby="skills-title">
         <!-- The display on the city's sign shows these; they stay in the page for screen readers and search. -->
         <h2 id="skills-title" class="sr-only">What I work on</h2>
         <p class="sr-only">{{ OWNER_SUMMARY }}</p>
