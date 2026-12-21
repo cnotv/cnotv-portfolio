@@ -1,94 +1,83 @@
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { loadGLTF } from '@webgamekit/threejs'
-import { createCityLights, fitCityCamera } from './cityStage'
 import {
-  toGroundPoint,
+  buildPipeWaypoints,
   buildPipeSegments,
-  getOutward,
-  getFixtureYaw,
-  getMoverAngle
+  getPipeAngle,
+  getMoverAngle,
+  getPixelRatio
 } from './pipeLayout'
 import {
-  CITY_VIEW_DIRECTION,
-  CITY_CAMERA_DISTANCE,
   CITY_CAMERA_NEAR,
-  CITY_MAX_PIXEL_RATIO,
-  PIPE_CORNERS,
+  CITY_SKY_COLOR,
+  CITY_GROUND_COLOR,
+  CITY_AMBIENT_INTENSITY,
+  CITY_KEY_COLOR,
+  CITY_KEY_INTENSITY,
+  CITY_SHADOW_MAP_SIZE,
   PIPE_LANES,
   PIPE_STATIONS,
+  PIPE_RETURN_LANE,
   PIPE_HERE_STATION,
-  PIPE_HEIGHT,
   PIPE_RADIUS,
+  PIPE_RETURN_RADIUS,
   PIPE_ELBOW_RADIUS,
-  PIPE_RADIAL_SEGMENTS,
-  PIPE_FLANGE_RADIUS,
+  PIPE_FLANGE_SCALE,
   PIPE_FLANGE_THICKNESS,
   PIPE_FIXTURE_REACH,
-  PIPE_SUPPORT_MIN_RUN,
-  PIPE_SUPPORT,
+  PIPE_RADIAL_SEGMENTS,
+  PIPE_ROUND_SEGMENTS,
+  PIPE_ELBOW_SEGMENTS,
   PIPE_STRIPE_SPACING,
   PIPE_STRIPE_SPEED,
   PIPE_STRIPE_TEXTURE_SIZE,
-  PIPE_STRIPE_TONE,
+  PIPE_STRIPE_OPACITY,
   PIPE_STRIPE_SHAPE,
   PIPE_FIXTURE_COLOR,
   PIPE_FITTING_COLOR,
   PIPE_NEEDLE_COLOR,
   PIPE_ALARM_COLOR,
-  PIPE_SCREEN_COLOR,
   PIPE_ROUGHNESS,
+  PIPE_WALL_DEPTH,
   PIPE_SHADOW_OPACITY,
+  PIPE_LIGHT_DIRECTION,
+  PIPE_CAMERA_DISTANCE,
   PIPE_HOVER_GLOW,
-  PIPE_FRAME_MARGIN,
-  PIPE_FRAME_SIDE_MARGIN,
-  PIPE_LABEL_OFFSET,
-  PIPE_LABEL_HEIGHT,
-  PIPE_LABEL_AWAY,
-  PIPE_PANEL_WIDTH,
-  PIPE_PANEL_HEIGHT,
-  PIPE_PANEL_BEZEL,
-  PIPE_PANEL_DEPTH,
-  PIPE_PANEL_RISE,
-  PIPE_PANEL_LEAN,
-  PIPE_PANEL_SETBACK,
-  PIPE_PANEL_TALL_SCALE,
   PIPE_LOGO_WIDTH,
-  PIPE_LOGO_MODEL,
   PIPE_LOGO_COLOR,
-  PIPE_ROUND_SEGMENTS,
-  PIPE_ELBOW_SEGMENTS,
-  PIPE_FIXTURE_SHAPES,
+  PIPE_LOGO_MODEL,
   PIPE_GAUGE_ALARM_START,
-  PIPE_GAUGE_ALARM_LENGTH
+  PIPE_GAUGE_ALARM_LENGTH,
+  PIPE_FIXTURE_SHAPES
 } from './config'
 import type {
   PipeWorksStage,
   PipeSegment,
   PipeStation,
   PipeLaneId,
+  PipeFrame,
   FixtureKind,
   FixtureMover,
-  GroundPoint,
+  FlowSleeve,
   StationFixture,
-  CanvasLabel,
-  LabelSide
+  WallPoint
 } from './types'
 
-const UP = new THREE.Vector3(0, 1, 0)
 const QUARTER_TURN = Math.PI / 2
 const HALF_TURN = Math.PI
 const FULL_TURN = Math.PI * 2
-/** Seconds between the phases of neighbouring moving parts, so they never move in step. */
-const MOVER_PHASE_STEP = 1.3
-/** The camera's bearing round the up axis; the loop turns by it so its front faces the camera. */
-const VIEW_YAW = Math.atan2(CITY_VIEW_DIRECTION[0], CITY_VIEW_DIRECTION[2])
-/** Small offsets that keep the dial's face, alarm and needle from fighting over one plane. */
+/** Small offsets that keep a dial's face, alarm and needle from fighting over one plane. */
 const LAYER_GAP = 0.004
-const SHADOW_FLOOR_SIZE = 80
-const BEZEL_CORNER = 0.08
-const ROUNDED_SEGMENTS = 3
+/** How much wider than a pipe the stripes over it are, so they never sink into it. */
+const SLEEVE_SCALE = 1.06
+/** Scene units of wall beyond the frame on every side, which the shadows may fall on. */
+const WALL_MARGIN = 4
+const COVER_THICKNESS = 0.06
+const BLADE_THICKNESS = 0.05
+const BAND_SPREAD = 0.04
+/** The middle of the stripe texture across the pipe, which faces the visitor. */
+const TEXTURE_MIDDLE = 0.5
 
 interface FixtureMaterials {
   body: THREE.MeshStandardMaterial
@@ -96,21 +85,24 @@ interface FixtureMaterials {
 }
 
 interface PipeKit {
-  painted: Record<PipeLaneId, THREE.MeshStandardMaterial>
-  plain: Record<PipeLaneId, THREE.MeshStandardMaterial>
+  pipe: Record<PipeLaneId, THREE.MeshStandardMaterial>
   fitting: THREE.MeshStandardMaterial
   needle: THREE.MeshStandardMaterial
   alarm: THREE.MeshStandardMaterial
-  flowTexture: THREE.CanvasTexture
+  sleeve: THREE.MeshBasicMaterial
 }
 
 interface FixtureParts {
   parts: THREE.Object3D[]
-  movers: FixtureMover[]
+  movers: Pick<FixtureMover, 'object' | 'kind'>[]
+  /** Parts turned back upright after the fixture is turned to its pipe, such as a dial. */
+  upright: THREE.Object3D[]
+  /** Where this page's logo goes, on the live site's badge. */
+  logoAnchor: THREE.Object3D | null
 }
 
-const createMaterial = (color: number, map: THREE.Texture | null = null) =>
-  new THREE.MeshStandardMaterial({ color, map, roughness: PIPE_ROUGHNESS })
+const createMaterial = (color: number) =>
+  new THREE.MeshStandardMaterial({ color, roughness: PIPE_ROUGHNESS })
 
 const createMesh = (
   geometry: THREE.BufferGeometry,
@@ -130,12 +122,28 @@ const createGroup = (
 ): THREE.Group => {
   const group = new THREE.Group()
   group.position.set(x, y, z)
-  group.add(...children)
+  if (children.length > 0) group.add(...children)
   return group
 }
 
-// Chevrons pointing along the pipe, with the tip on top of it: the pipes are turned so the
-// texture's seam runs along their crown, which the camera always sees.
+// A round part whose flat face looks out of the wall, at the visitor.
+const createDisc = (
+  radius: number,
+  depth: number,
+  material: THREE.Material,
+  z: number
+): THREE.Mesh => {
+  const disc = createMesh(
+    new THREE.CylinderGeometry(radius, radius, depth, PIPE_ROUND_SEGMENTS),
+    material,
+    [0, 0, z]
+  )
+  disc.rotation.x = QUARTER_TURN
+  return disc
+}
+
+// One chevron on a clear ground, pointing up the texture. The stripes' seam is turned to the
+// wall, so the chevron is drawn round the middle of the texture, which faces the visitor.
 const createFlowTexture = (): THREE.CanvasTexture => {
   const size = PIPE_STRIPE_TEXTURE_SIZE
   const canvas = document.createElement('canvas')
@@ -143,15 +151,15 @@ const createFlowTexture = (): THREE.CanvasTexture => {
   canvas.height = size
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Unable to create 2D context for the pipe stripes')
-  context.fillStyle = 'white'
-  context.fillRect(0, 0, size, size)
-  context.strokeStyle = PIPE_STRIPE_TONE
-  context.lineWidth = size * PIPE_STRIPE_SHAPE.width
+  const { tip, tail, width, spread } = PIPE_STRIPE_SHAPE
+  context.strokeStyle = 'white'
+  context.lineWidth = size * width
   context.lineCap = 'round'
+  context.lineJoin = 'round'
   context.beginPath()
-  context.moveTo(0, size * PIPE_STRIPE_SHAPE.tip)
-  context.lineTo(size / 2, size * PIPE_STRIPE_SHAPE.tail)
-  context.lineTo(size, size * PIPE_STRIPE_SHAPE.tip)
+  context.moveTo(size * (TEXTURE_MIDDLE - spread), size * tail)
+  context.lineTo(size / 2, size * tip)
+  context.lineTo(size * (TEXTURE_MIDDLE + spread), size * tail)
   context.stroke()
   const texture = new THREE.CanvasTexture(canvas)
   texture.wrapS = THREE.RepeatWrapping
@@ -160,108 +168,100 @@ const createFlowTexture = (): THREE.CanvasTexture => {
   return texture
 }
 
-const createKit = (): PipeKit => {
-  const flowTexture = createFlowTexture()
-  const byLane = (map: THREE.Texture | null) =>
-    Object.fromEntries(
-      PIPE_LANES.map(({ id, color }) => [id, createMaterial(color, map)])
-    ) as Record<PipeLaneId, THREE.MeshStandardMaterial>
-  return {
-    painted: byLane(flowTexture),
-    plain: byLane(null),
-    fitting: createMaterial(PIPE_FITTING_COLOR),
-    needle: createMaterial(PIPE_NEEDLE_COLOR),
-    alarm: createMaterial(PIPE_ALARM_COLOR),
-    flowTexture
-  }
-}
+const createKit = (flowTexture: THREE.Texture): PipeKit => ({
+  pipe: Object.fromEntries(
+    PIPE_LANES.map(({ id, color }) => [id, createMaterial(color)])
+  ) as Record<PipeLaneId, THREE.MeshStandardMaterial>,
+  fitting: createMaterial(PIPE_FITTING_COLOR),
+  needle: createMaterial(PIPE_NEEDLE_COLOR),
+  alarm: createMaterial(PIPE_ALARM_COLOR),
+  sleeve: new THREE.MeshBasicMaterial({
+    map: flowTexture,
+    transparent: true,
+    opacity: PIPE_STRIPE_OPACITY,
+    depthWrite: false
+  })
+})
 
-const toVector = ({ x, z }: GroundPoint, y = PIPE_HEIGHT): THREE.Vector3 =>
-  new THREE.Vector3(x, y, z)
+const radiusOf = (lane: PipeLaneId): number =>
+  lane === PIPE_RETURN_LANE ? PIPE_RETURN_RADIUS : PIPE_RADIUS
+
+const toVector = ({ x, y }: WallPoint): THREE.Vector3 => new THREE.Vector3(x, y, 0)
 
 const getDirection = ({ start, end }: PipeSegment): THREE.Vector3 =>
   toVector(end).sub(toVector(start)).normalize()
 
-const basis = new THREE.Matrix4()
-const side = new THREE.Vector3()
+const isSamePoint = (first: WallPoint, second: WallPoint): boolean =>
+  first.x === second.x && first.y === second.y
 
-// A cylinder's axis is its y; turning it so its z points up puts the texture's seam on top.
-const alongPipe = <T extends THREE.Object3D>(object: T, direction: THREE.Vector3): T => {
-  side.crossVectors(direction, UP)
-  basis.makeBasis(side, direction, UP)
-  object.quaternion.setFromRotationMatrix(basis)
-  return object
+const createFlange = (
+  kit: PipeKit,
+  [x, y]: readonly [number, number],
+  angle: number,
+  pipeRadius: number
+): THREE.Mesh => {
+  const radius = pipeRadius * PIPE_FLANGE_SCALE
+  const flange = createMesh(
+    new THREE.CylinderGeometry(radius, radius, PIPE_FLANGE_THICKNESS, PIPE_ROUND_SEGMENTS),
+    kit.fitting,
+    [x, y, 0]
+  )
+  flange.rotation.z = angle
+  return flange
 }
 
-const createFlange = (kit: PipeKit, position: THREE.Vector3, direction: THREE.Vector3) =>
-  alongPipe(
-    createMesh(
-      new THREE.CylinderGeometry(
-        PIPE_FLANGE_RADIUS,
-        PIPE_FLANGE_RADIUS,
-        PIPE_FLANGE_THICKNESS,
-        PIPE_ROUND_SEGMENTS
-      ),
-      kit.fitting,
-      [position.x, position.y, position.z]
-    ),
-    direction
-  )
-
-const createSupport = (kit: PipeKit, { x, z }: THREE.Vector3): THREE.Group => {
-  const { postRadius, footRadius, footHeight, saddleWidth, saddleHeight } = PIPE_SUPPORT
-  const postHeight = PIPE_HEIGHT - PIPE_RADIUS
-  return createGroup(
-    [
-      createMesh(new THREE.CylinderGeometry(footRadius, footRadius, footHeight), kit.fitting, [
-        0,
-        footHeight / 2,
-        0
-      ]),
-      createMesh(new THREE.CylinderGeometry(postRadius, postRadius, postHeight), kit.fitting, [
-        0,
-        postHeight / 2,
-        0
-      ]),
-      createMesh(new THREE.BoxGeometry(saddleWidth, saddleHeight, saddleWidth), kit.fitting, [
-        0,
-        postHeight - saddleHeight / 2,
-        0
-      ])
-    ],
-    [x, 0, z]
-  )
-}
-
-// A run stops where an elbow starts, and its stripes repeat every stripe spacing along it.
-const createPipeRun = (segment: PipeSegment, kit: PipeKit): THREE.Object3D[] => {
-  const direction = getDirection(segment)
-  const fullLength = toVector(segment.start).distanceTo(toVector(segment.end))
-  const trimStart = segment.startsAtCorner ? PIPE_ELBOW_RADIUS : 0
-  const trimEnd = segment.endsAtCorner ? PIPE_ELBOW_RADIUS : 0
-  const length = fullLength - trimStart - trimEnd
+// The stripes repeat every stripe spacing along the run, and their seam is turned to the wall.
+const createSleeveGeometry = (radius: number, length: number): THREE.CylinderGeometry => {
   const geometry = new THREE.CylinderGeometry(
-    PIPE_RADIUS,
-    PIPE_RADIUS,
+    radius * SLEEVE_SCALE,
+    radius * SLEEVE_SCALE,
     length,
     PIPE_RADIAL_SEGMENTS,
     1,
-    true
+    true,
+    HALF_TURN
   )
   const uv = geometry.getAttribute('uv')
   Array.from({ length: uv.count }).forEach((_, index) =>
     uv.setY(index, (uv.getY(index) * length) / PIPE_STRIPE_SPACING)
   )
-  const middle = toVector(segment.start).addScaledVector(direction, trimStart + length / 2)
-  const pipe = alongPipe(
-    createMesh(geometry, kit.painted[segment.lane], [middle.x, middle.y, middle.z]),
-    direction
-  )
-  return length >= PIPE_SUPPORT_MIN_RUN ? [pipe, createSupport(kit, middle)] : [pipe]
+  return geometry
 }
 
+// A run stops where an elbow starts. Over it lies a sleeve of stripes, hidden until the station
+// the run leads into is pointed at.
+const createRun = (
+  segment: PipeSegment,
+  kit: PipeKit
+): { pipe: THREE.Mesh; sleeve: FlowSleeve } => {
+  const direction = getDirection(segment)
+  const angle = getPipeAngle(segment.start, segment.end)
+  const radius = radiusOf(segment.lane)
+  const trimStart = segment.startsAtCorner ? PIPE_ELBOW_RADIUS : 0
+  const trimEnd = segment.endsAtCorner ? PIPE_ELBOW_RADIUS : 0
+  const fullLength = toVector(segment.start).distanceTo(toVector(segment.end))
+  const length = Math.max(fullLength - trimStart - trimEnd, LAYER_GAP)
+  const middle = toVector(segment.start).addScaledVector(direction, trimStart + length / 2)
+  const place = (mesh: THREE.Mesh) => {
+    mesh.position.copy(middle)
+    mesh.rotation.z = angle
+    return mesh
+  }
+  const pipe = place(
+    createMesh(
+      new THREE.CylinderGeometry(radius, radius, length, PIPE_RADIAL_SEGMENTS, 1, true),
+      kit.pipe[segment.lane]
+    )
+  )
+  const sleeve = place(new THREE.Mesh(createSleeveGeometry(radius, length), kit.sleeve))
+  sleeve.visible = false
+  return { pipe, sleeve: { object: sleeve, leadsTo: segment.leadsTo } }
+}
+
+const basis = new THREE.Matrix4()
+
 // The bend sits inside the corner, a quarter of a torus from the end of one run to the start of
-// the next, with a flange where it meets each.
+// the next, in the colour and size of the run it turns into, with a flange where it meets each.
 const createElbow = (arriving: PipeSegment, leaving: PipeSegment, kit: PipeKit) => {
   const incoming = getDirection(arriving)
   const outgoing = getDirection(leaving)
@@ -274,189 +274,178 @@ const createElbow = (arriving: PipeSegment, leaving: PipeSegment, kit: PipeKit) 
   const elbow = createMesh(
     new THREE.TorusGeometry(
       PIPE_ELBOW_RADIUS,
-      PIPE_RADIUS,
+      radiusOf(leaving.lane),
       PIPE_RADIAL_SEGMENTS,
       PIPE_ELBOW_SEGMENTS,
       QUARTER_TURN
     ),
-    kit.plain[arriving.lane],
-    [centre.x, centre.y, centre.z]
+    kit.pipe[leaving.lane],
+    [centre.x, centre.y, 0]
   )
   elbow.quaternion.setFromRotationMatrix(basis)
-  return [elbow, createFlange(kit, entry, incoming), createFlange(kit, exit, outgoing)]
+  return [
+    elbow,
+    createFlange(
+      kit,
+      [entry.x, entry.y],
+      getPipeAngle(arriving.start, arriving.end),
+      radiusOf(arriving.lane)
+    ),
+    createFlange(
+      kit,
+      [exit.x, exit.y],
+      getPipeAngle(leaving.start, leaving.end),
+      radiusOf(leaving.lane)
+    )
+  ]
 }
 
+const noExtras = { upright: [], logoAnchor: null }
+
+// A pressure vessel round the pipe, domed at both ends, with two bands in its workflow's colour.
 const createTank = ({ body, accent }: FixtureMaterials): FixtureParts => {
-  const { radius, height, bandHeight, bandLevels, knobRadius, knobHeight } =
-    PIPE_FIXTURE_SHAPES.tank
-  const bandRadius = radius + PIPE_FLANGE_THICKNESS / 4
+  const { radius, length, domeDepth, bandHeight, bandLevels } = PIPE_FIXTURE_SHAPES.tank
+  const createDome = (thetaStart: number, y: number) => {
+    const dome = createMesh(
+      new THREE.SphereGeometry(
+        radius,
+        PIPE_ROUND_SEGMENTS,
+        PIPE_ROUND_SEGMENTS / 2,
+        0,
+        FULL_TURN,
+        thetaStart,
+        QUARTER_TURN
+      ),
+      body,
+      [0, y, 0]
+    )
+    dome.scale.y = domeDepth / radius
+    return dome
+  }
   return {
     parts: [
-      createMesh(new THREE.CylinderGeometry(radius, radius, height, PIPE_ROUND_SEGMENTS), body, [
-        0,
-        height / 2,
-        0
-      ]),
-      createMesh(
-        new THREE.SphereGeometry(
-          radius,
-          PIPE_ROUND_SEGMENTS,
-          PIPE_ROUND_SEGMENTS / 2,
-          0,
-          FULL_TURN,
-          0,
-          QUARTER_TURN
-        ),
-        body,
-        [0, height, 0]
-      ),
+      createMesh(new THREE.CylinderGeometry(radius, radius, length, PIPE_ROUND_SEGMENTS), body),
+      createDome(0, length / 2),
+      createDome(QUARTER_TURN, -length / 2),
       ...bandLevels.map((level) =>
         createMesh(
-          new THREE.CylinderGeometry(bandRadius, bandRadius, bandHeight, PIPE_ROUND_SEGMENTS),
+          new THREE.CylinderGeometry(
+            radius + BAND_SPREAD,
+            radius + BAND_SPREAD,
+            bandHeight,
+            PIPE_ROUND_SEGMENTS
+          ),
           accent,
           [0, level, 0]
         )
-      ),
-      createMesh(
-        new THREE.CylinderGeometry(knobRadius, knobRadius, knobHeight, PIPE_ROUND_SEGMENTS),
-        accent,
-        [0, height + radius, 0]
       )
     ],
-    movers: []
+    movers: [],
+    ...noExtras
   }
 }
 
 const createCross = (length: number, thickness: number, material: THREE.Material) =>
   [0, QUARTER_TURN].map((turn) => {
     const bar = createMesh(new THREE.BoxGeometry(length, thickness, thickness), material)
-    bar.rotation.y = turn
+    bar.rotation.z = turn
     return bar
   })
 
+// A ball valve whose handwheel faces the visitor on a bonnet out of the wall.
 const createValve = ({ body, accent }: FixtureMaterials, kit: PipeKit): FixtureParts => {
-  const {
-    bodyRadius,
-    bonnetRadius,
-    bonnetHeight,
-    stemRadius,
-    stemHeight,
-    wheelRadius,
-    wheelTube,
-    spokeWidth
-  } = PIPE_FIXTURE_SHAPES.valve
-  const bonnetBase = PIPE_HEIGHT + bodyRadius / 2
-  const wheelHeight = bonnetBase + bonnetHeight + stemHeight
-  const rim = createMesh(
-    new THREE.TorusGeometry(wheelRadius, wheelTube, PIPE_RADIAL_SEGMENTS / 2, PIPE_ROUND_SEGMENTS),
-    accent
-  )
-  rim.rotation.x = QUARTER_TURN
+  const { bodyRadius, bonnetRadius, bonnetLength, wheelRadius, wheelTube, spokeWidth } =
+    PIPE_FIXTURE_SHAPES.valve
+  const bonnetStart = bodyRadius / 2
   const wheel = createGroup(
-    [rim, ...createCross(wheelRadius * 2, spokeWidth, accent)],
-    [0, wheelHeight, 0]
+    [
+      createMesh(
+        new THREE.TorusGeometry(
+          wheelRadius,
+          wheelTube,
+          PIPE_RADIAL_SEGMENTS / 2,
+          PIPE_ROUND_SEGMENTS
+        ),
+        accent
+      ),
+      ...createCross(wheelRadius * 2, spokeWidth, accent)
+    ],
+    [0, 0, bonnetStart + bonnetLength]
   )
   return {
     parts: [
       createMesh(
         new THREE.SphereGeometry(bodyRadius, PIPE_ROUND_SEGMENTS, PIPE_ROUND_SEGMENTS / 2),
-        body,
-        [0, PIPE_HEIGHT, 0]
+        body
       ),
-      createMesh(new THREE.CylinderGeometry(bonnetRadius, bonnetRadius * 2, bonnetHeight), body, [
-        0,
-        bonnetBase + bonnetHeight / 2,
-        0
-      ]),
-      createMesh(new THREE.CylinderGeometry(stemRadius, stemRadius, stemHeight), kit.fitting, [
-        0,
-        bonnetBase + bonnetHeight + stemHeight / 2,
-        0
-      ]),
+      createDisc(bonnetRadius, bonnetLength, kit.fitting, bonnetStart + bonnetLength / 2),
       wheel
     ],
-    movers: [{ object: wheel, kind: 'wheel', phase: 0 }]
+    movers: [{ object: wheel, kind: 'wheel' }],
+    ...noExtras
   }
 }
 
+// A round pump housing with its impeller showing through the cover.
 const createPump = ({ body, accent }: FixtureMaterials, kit: PipeKit): FixtureParts => {
   const {
-    baseWidth,
-    baseHeight,
-    baseDepth,
-    voluteRadius,
-    voluteDepth,
-    motorRadius,
-    motorHeight,
-    fanRadius,
-    fanHeight,
-    bladeWidth
+    housingRadius,
+    housingDepth,
+    coverRadius,
+    hubRadius,
+    bladeLength,
+    bladeWidth,
+    bladeCount
   } = PIPE_FIXTURE_SHAPES.pump
-  const volute = createMesh(
-    new THREE.CylinderGeometry(voluteRadius, voluteRadius, voluteDepth, PIPE_ROUND_SEGMENTS),
-    accent,
-    [0, PIPE_HEIGHT, 0]
-  )
-  volute.rotation.x = QUARTER_TURN
-  const motorBase = PIPE_HEIGHT + voluteRadius * (3 / 4)
-  const fan = createGroup(
-    [
-      createMesh(
-        new THREE.CylinderGeometry(fanRadius, fanRadius, fanHeight, PIPE_ROUND_SEGMENTS),
-        kit.fitting
-      ),
-      ...createCross(fanRadius * 2, bladeWidth, accent)
-    ],
-    [0, motorBase + motorHeight, 0]
+  const front = housingDepth / 2
+  const blades = Array.from({ length: bladeCount }, (_, index) => {
+    const geometry = new THREE.BoxGeometry(bladeWidth, bladeLength, BLADE_THICKNESS)
+    geometry.translate(0, bladeLength / 2, 0)
+    const blade = createMesh(geometry, accent)
+    blade.rotation.z = (index * FULL_TURN) / bladeCount
+    return blade
+  })
+  const impeller = createGroup(
+    [createDisc(hubRadius, BLADE_THICKNESS * 2, kit.fitting, 0), ...blades],
+    [0, 0, front + COVER_THICKNESS + BLADE_THICKNESS]
   )
   return {
     parts: [
-      createMesh(new THREE.BoxGeometry(baseWidth, baseHeight, baseDepth), kit.fitting, [
-        0,
-        baseHeight / 2,
-        0
-      ]),
-      volute,
-      createMesh(
-        new THREE.CylinderGeometry(motorRadius, motorRadius, motorHeight, PIPE_ROUND_SEGMENTS),
-        body,
-        [0, motorBase + motorHeight / 2, 0]
-      ),
-      fan
+      createDisc(housingRadius, housingDepth, accent, 0),
+      createDisc(coverRadius, COVER_THICKNESS, body, front + COVER_THICKNESS / 2),
+      impeller
     ],
-    movers: [{ object: fan, kind: 'fan', phase: 0 }]
+    movers: [{ object: impeller, kind: 'fan' }],
+    ...noExtras
   }
 }
 
-// The dial is built facing its own z and turned round to face out of the loop, towards the
-// visitor, with the red end on the left where an error throws the needle.
+// A pressure gauge on a short stem out of the pipe, its dial kept upright whichever way the pipe
+// runs, with the red end on the left where a sweep throws the needle.
 const createGauge = ({ body, accent }: FixtureMaterials, kit: PipeKit): FixtureParts => {
   const {
-    riserRadius,
-    riserHeight,
+    stemRadius,
+    stemLength,
     dialRadius,
     dialDepth,
     faceRadius,
     alarmInner,
     alarmOuter,
     needleWidth,
-    needleLength
+    needleLength,
+    hubRadius
   } = PIPE_FIXTURE_SHAPES.gauge
   const front = dialDepth / 2
-  const casing = createMesh(
-    new THREE.CylinderGeometry(dialRadius, dialRadius, dialDepth, PIPE_ROUND_SEGMENTS),
-    accent
-  )
-  casing.rotation.x = QUARTER_TURN
   const needleGeometry = new THREE.BoxGeometry(needleWidth, needleLength, needleWidth / 2)
   needleGeometry.translate(0, needleLength / 2, 0)
   const needle = createGroup(
     [createMesh(needleGeometry, kit.needle)],
     [0, 0, front + LAYER_GAP * 3]
   )
+  needle.rotation.z = getMoverAngle('needle', 0)
   const dial = createGroup(
     [
-      casing,
+      createDisc(dialRadius, dialDepth, accent, 0),
       createMesh(new THREE.CircleGeometry(faceRadius, PIPE_ROUND_SEGMENTS), body, [
         0,
         0,
@@ -474,48 +463,35 @@ const createGauge = ({ body, accent }: FixtureMaterials, kit: PipeKit): FixtureP
         kit.alarm,
         [0, 0, front + LAYER_GAP * 2]
       ),
+      createDisc(hubRadius, LAYER_GAP * 2, kit.needle, front + LAYER_GAP * 4),
       needle
     ],
-    [0, PIPE_HEIGHT + riserHeight + dialRadius, 0]
+    [0, 0, stemLength + front]
   )
-  dial.rotation.y = HALF_TURN
-  const tee = createMesh(
-    new THREE.CylinderGeometry(PIPE_FLANGE_RADIUS, PIPE_FLANGE_RADIUS, PIPE_FIXTURE_REACH),
-    kit.fitting,
-    [0, PIPE_HEIGHT, 0]
-  )
-  tee.rotation.z = QUARTER_TURN
   return {
-    parts: [
-      tee,
-      createMesh(new THREE.CylinderGeometry(riserRadius, riserRadius, riserHeight), kit.fitting, [
-        0,
-        PIPE_HEIGHT + riserHeight / 2,
-        0
-      ]),
-      dial
-    ],
-    movers: [{ object: needle, kind: 'needle', phase: 0 }]
+    parts: [createDisc(stemRadius, stemLength, kit.fitting, stemLength / 2), dial],
+    movers: [{ object: needle, kind: 'needle' }],
+    upright: [dial],
+    logoAnchor: null
   }
 }
 
-const createOutlet = ({ body, accent }: FixtureMaterials): FixtureParts => {
-  const { width, height, corner, plateRadius, plateHeight } = PIPE_FIXTURE_SHAPES.outlet
-  return {
-    parts: [
-      createMesh(new RoundedBoxGeometry(width, height, width, ROUNDED_SEGMENTS, corner), body, [
-        0,
-        height / 2,
-        0
-      ]),
-      createMesh(
-        new THREE.CylinderGeometry(plateRadius, plateRadius, plateHeight, PIPE_ROUND_SEGMENTS),
-        accent,
-        [0, height + plateHeight / 2, 0]
-      )
-    ],
-    movers: []
-  }
+// A round plate on the pipe carrying this page's logo, standing for the live site.
+const createBadge = ({ body, accent }: FixtureMaterials): FixtureParts => {
+  const { radius, depth, faceRadius } = PIPE_FIXTURE_SHAPES.badge
+  const back = PIPE_RADIUS
+  const front = back + depth
+  const logoAnchor = createGroup([], [0, 0, front + LAYER_GAP])
+  const plate = createGroup([
+    createDisc(radius, depth, accent, back + depth / 2),
+    createMesh(new THREE.CircleGeometry(faceRadius, PIPE_ROUND_SEGMENTS), body, [
+      0,
+      0,
+      front + LAYER_GAP
+    ]),
+    logoAnchor
+  ])
+  return { parts: [plate], movers: [], upright: [plate], logoAnchor }
 }
 
 const FIXTURE_BUILDERS: Record<
@@ -526,80 +502,37 @@ const FIXTURE_BUILDERS: Record<
   valve: createValve,
   pump: createPump,
   gauge: createGauge,
-  outlet: createOutlet
+  badge: createBadge
 }
 
-const isSamePoint = (first: GroundPoint, second: GroundPoint): boolean =>
-  first.x === second.x && first.z === second.z
-
-// Each fixture is turned so its x runs along the pipe leaving it, with a flange either side.
+// Each fixture is built round a pipe running up through it and turned to its own pipe, with a
+// flange either side sized to the pipe arriving and the pipe leaving.
 const createStation = (
   station: PipeStation,
+  point: WallPoint,
   segments: PipeSegment[],
-  kit: PipeKit,
-  index: number
-): { fixture: StationFixture; movers: FixtureMover[] } => {
-  const point = toGroundPoint(station.position)
+  kit: PipeKit
+): { fixture: StationFixture; movers: FixtureMover[]; logoAnchor: THREE.Object3D | null } => {
   const leaving = segments.find(({ start }) => isSamePoint(start, point)) ?? segments[0]
+  const arriving = segments.find(({ end }) => isSamePoint(end, point)) ?? leaving
+  const angle = getPipeAngle(leaving.start, leaving.end)
   const laneColor = PIPE_LANES.find(({ id }) => id === station.lane)?.color ?? PIPE_FIXTURE_COLOR
   const materials = { body: createMaterial(PIPE_FIXTURE_COLOR), accent: createMaterial(laneColor) }
-  const { parts, movers } = FIXTURE_BUILDERS[station.fixture](materials, kit)
-  const flanges = [-PIPE_FIXTURE_REACH, PIPE_FIXTURE_REACH].map((offset) =>
-    createFlange(kit, new THREE.Vector3(offset, PIPE_HEIGHT, 0), new THREE.Vector3(1, 0, 0))
-  )
-  const object = createGroup([...parts, ...flanges], [point.x, 0, point.z])
-  object.rotation.y = getFixtureYaw(leaving.start, leaving.end)
+  const { parts, movers, upright, logoAnchor } = FIXTURE_BUILDERS[station.fixture](materials, kit)
+  const flanges = [
+    createFlange(kit, [0, -PIPE_FIXTURE_REACH], 0, radiusOf(arriving.lane)),
+    createFlange(kit, [0, PIPE_FIXTURE_REACH], 0, radiusOf(leaving.lane))
+  ]
+  const object = createGroup([...parts, ...flanges], [point.x, point.y, 0])
+  object.rotation.z = angle
+  upright.forEach((part) => {
+    part.rotation.z = -angle
+  })
   return {
-    fixture: {
-      id: station.id,
-      object,
-      materials: [materials.body, materials.accent],
-      laneColor,
-      outward: getOutward(leaving.start, leaving.end)
-    },
-    movers: movers.map((mover) => ({ ...mover, phase: index * MOVER_PHASE_STEP }))
+    fixture: { id: station.id, object, materials: [materials.body, materials.accent], laneColor },
+    movers: movers.map((mover) => ({ ...mover, stationId: station.id })),
+    logoAnchor
   }
-}
-
-// A console standing in the middle of the loop, leaning back towards the camera, whose screen
-// the page covers with the same LED display as the city's sign.
-const createPanel = (kit: PipeKit): { panel: THREE.Group; screen: THREE.Object3D } => {
-  const frameWidth = PIPE_PANEL_WIDTH + PIPE_PANEL_BEZEL * 2
-  const frameHeight = PIPE_PANEL_HEIGHT + PIPE_PANEL_BEZEL * 2
-  const screen = createMesh(
-    new THREE.PlaneGeometry(PIPE_PANEL_WIDTH, PIPE_PANEL_HEIGHT),
-    new THREE.MeshBasicMaterial({ color: PIPE_SCREEN_COLOR }),
-    [0, 0, PIPE_PANEL_DEPTH / 2 + LAYER_GAP]
-  )
-  screen.userData.width = PIPE_PANEL_WIDTH
-  screen.userData.height = PIPE_PANEL_HEIGHT
-  const board = createGroup(
-    [
-      createMesh(
-        new RoundedBoxGeometry(
-          frameWidth,
-          frameHeight,
-          PIPE_PANEL_DEPTH,
-          ROUNDED_SEGMENTS,
-          BEZEL_CORNER
-        ),
-        kit.fitting
-      ),
-      screen
-    ],
-    [0, PIPE_PANEL_RISE + (frameHeight / 2) * Math.cos(PIPE_PANEL_LEAN), 0]
-  )
-  board.rotation.x = -PIPE_PANEL_LEAN
-  const plinth = createMesh(
-    new THREE.BoxGeometry(frameWidth / 2, PIPE_PANEL_RISE * 2, PIPE_PANEL_DEPTH * 2),
-    kit.fitting
-  )
-  const panel = createGroup(
-    [board, plinth],
-    [-Math.sin(VIEW_YAW) * PIPE_PANEL_SETBACK, 0, -Math.cos(VIEW_YAW) * PIPE_PANEL_SETBACK]
-  )
-  panel.rotation.y = VIEW_YAW
-  return { panel, screen }
 }
 
 const collectMeshes = (root: THREE.Object3D, skip: Set<THREE.Object3D>): THREE.Mesh[] =>
@@ -613,9 +546,8 @@ const toContainer = new THREE.Matrix4()
 const bake = new THREE.Matrix4()
 
 // Every part under a container that shares a material is drawn as one mesh in the container's
-// own space, which takes the pipe works from about 250 draw calls a frame to under 100. Parts
-// that move, and whole stations, are skipped so they keep their own transforms and stay
-// pickable on their own.
+// own space. Moving parts, stripes, the wall, the logo and whole stations are skipped so they
+// keep their own transforms, visibility and picking.
 const mergeByMaterial = (container: THREE.Object3D, skip: Set<THREE.Object3D>): void => {
   container.updateMatrixWorld(true)
   toContainer.copy(container.matrixWorld).invert()
@@ -639,44 +571,38 @@ const mergeByMaterial = (container: THREE.Object3D, skip: Set<THREE.Object3D>): 
 }
 
 const mergeStaticParts = (
+  works: THREE.Group,
   stations: StationFixture[],
   movers: FixtureMover[],
-  works: THREE.Group
+  kept: THREE.Object3D[]
 ) => {
   const moving = new Set(movers.map(({ object }) => object))
-  movers.forEach(({ object }) => mergeByMaterial(object, new Set()))
+  movers
+    .filter(({ kind }) => kind !== 'logo')
+    .forEach(({ object }) => mergeByMaterial(object, new Set()))
   stations.forEach(({ object }) => mergeByMaterial(object, moving))
-  mergeByMaterial(works, new Set(stations.map(({ object }) => object)))
+  mergeByMaterial(works, new Set([...stations.map(({ object }) => object), ...kept]))
 }
 
-const createShadowFloor = (): THREE.Mesh => {
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(SHADOW_FLOOR_SIZE, SHADOW_FLOOR_SIZE),
+const createWall = (width: number, height: number): THREE.Mesh => {
+  const wall = new THREE.Mesh(
+    new THREE.PlaneGeometry(width + WALL_MARGIN * 2, height + WALL_MARGIN * 2),
     new THREE.ShadowMaterial({ opacity: PIPE_SHADOW_OPACITY })
   )
-  floor.rotation.x = -QUARTER_TURN
-  floor.receiveShadow = true
-  return floor
+  wall.position.z = -PIPE_WALL_DEPTH
+  wall.receiveShadow = true
+  return wall
 }
 
-// The loop and room for its labels, at the floor and at the height of the labels over fixtures.
-// Turned upright, the long sides' labels hang beside the loop and need more room across.
-const createOutline = (isTall: boolean): THREE.Vector3[] => {
-  const xs = PIPE_CORNERS.map(([x]) => x)
-  const zs = PIPE_CORNERS.map(([, z]) => z)
-  const depthMargin = isTall ? PIPE_FRAME_SIDE_MARGIN : PIPE_FRAME_MARGIN
-  const [left, right] = [Math.min(...xs) - PIPE_FRAME_MARGIN, Math.max(...xs) + PIPE_FRAME_MARGIN]
-  const [back, front] = [Math.min(...zs) - depthMargin, Math.max(...zs) + depthMargin]
-  return [0, PIPE_LABEL_HEIGHT].flatMap((height) => [
-    new THREE.Vector3(left, height, back),
-    new THREE.Vector3(right, height, back),
-    new THREE.Vector3(right, height, front),
-    new THREE.Vector3(left, height, front)
-  ])
+const disposeWorks = (works: THREE.Group): void => {
+  const meshes = collectMeshes(works, new Set())
+  new Set(meshes.map(({ geometry }) => geometry)).forEach((geometry) => geometry.dispose())
+  new Set(meshes.flatMap(({ material }) => material)).forEach((material) => material.dispose())
+  works.removeFromParent()
 }
 
-// This page's own logo stands on its outlet, facing out of the loop towards the visitor.
-const placeLogo = async (fixture: StationFixture): Promise<void> => {
+// This page's logo, lettering facing the visitor, centred across and standing out of the plate.
+const loadLogo = async (): Promise<THREE.Group> => {
   const { model } = await loadGLTF(PIPE_LOGO_MODEL)
   const material = createMaterial(PIPE_LOGO_COLOR)
   model.traverse((child) => {
@@ -685,48 +611,43 @@ const placeLogo = async (fixture: StationFixture): Promise<void> => {
     mesh.material = material
     mesh.castShadow = true
   })
+  model.rotation.y = HALF_TURN
   const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3())
   model.scale.setScalar(PIPE_LOGO_WIDTH / size.x)
-  model.rotation.y = HALF_TURN
   model.updateMatrixWorld(true)
   const bounds = new THREE.Box3().setFromObject(model)
   const centre = bounds.getCenter(new THREE.Vector3())
-  const { height, plateHeight } = PIPE_FIXTURE_SHAPES.outlet
-  model.position.set(-centre.x, height + plateHeight - bounds.min.y, -centre.z)
-  fixture.object.add(model)
+  model.position.set(-centre.x, -centre.y, -bounds.min.z)
+  return createGroup([model])
 }
 
 /**
- * Builds the pipe works: the loop of painted pipes with its elbows, flanges and stands, a
- * fixture for every station, the control panel in the middle and this page's logo on its outlet,
- * lit like the skills city and seen from the same isometric camera.
+ * Sets up the pipe works: a renderer, a camera looking straight at the wall the pipes hang on,
+ * the skills city's light colours with a key light from the top left that casts the pipes'
+ * shadows on the wall, and this page's logo. The pipes themselves are built by
+ * `layoutPipeWorks` once the explanations beside them are laid out.
  * @param canvas The canvas the pipe works render into.
- * @returns The stage, ready to fit to the canvas and render.
+ * @returns The stage, with nothing on the wall yet.
  */
 export const createPipeWorksStage = async (canvas: HTMLCanvasElement): Promise<PipeWorksStage> => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, CITY_MAX_PIXEL_RATIO))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
-
-  const kit = createKit()
-  const segments = buildPipeSegments(PIPE_CORNERS.map(toGroundPoint), PIPE_STATIONS)
-  const runs = segments.flatMap((segment) => createPipeRun(segment, kit))
-  const elbows = segments.flatMap((segment, index) =>
-    segment.endsAtCorner ? createElbow(segment, segments[(index + 1) % segments.length], kit) : []
-  )
-  const placed = PIPE_STATIONS.map((station, index) => createStation(station, segments, kit, index))
-  const stations = placed.map(({ fixture }) => fixture)
-  const works = createGroup([...runs, ...elbows, ...stations.map(({ object }) => object)])
-  works.rotation.y = VIEW_YAW
-  const movers = placed.flatMap(({ movers }) => movers)
-  mergeStaticParts(stations, movers, works)
-  const { panel, screen } = createPanel(kit)
+  // Only small parts move, so the shadows are drawn once per layout rather than every frame,
+  // which halves the draw calls while a station runs.
+  renderer.shadowMap.autoUpdate = false
 
   const scene = new THREE.Scene()
-  scene.add(works, panel, createShadowFloor())
-  scene.updateMatrixWorld(true)
-  createCityLights(scene, new THREE.Box3().setFromObject(works))
+  scene.add(new THREE.HemisphereLight(CITY_SKY_COLOR, CITY_GROUND_COLOR, CITY_AMBIENT_INTENSITY))
+  const light = new THREE.DirectionalLight(CITY_KEY_COLOR, CITY_KEY_INTENSITY)
+  light.position
+    .set(...PIPE_LIGHT_DIRECTION)
+    .normalize()
+    .multiplyScalar(PIPE_CAMERA_DISTANCE)
+  light.castShadow = true
+  light.shadow.mapSize.setScalar(CITY_SHADOW_MAP_SIZE)
+  const works = new THREE.Group()
+  scene.add(light, light.target, works)
 
   const camera = new THREE.OrthographicCamera(
     -1,
@@ -734,108 +655,107 @@ export const createPipeWorksStage = async (canvas: HTMLCanvasElement): Promise<P
     1,
     -1,
     CITY_CAMERA_NEAR,
-    CITY_CAMERA_DISTANCE * 2
+    PIPE_CAMERA_DISTANCE * 2
   )
-  camera.position
-    .set(...CITY_VIEW_DIRECTION)
-    .normalize()
-    .multiplyScalar(CITY_CAMERA_DISTANCE)
+  camera.position.set(0, 0, PIPE_CAMERA_DISTANCE)
   camera.lookAt(0, 0, 0)
-
-  const here = stations.find(({ id }) => id === PIPE_HERE_STATION)
-  if (here) await placeLogo(here)
 
   return {
     renderer,
     scene,
     camera,
+    light,
     works,
-    stations,
-    movers,
-    flowTexture: kit.flowTexture,
-    panel,
-    screen
+    stations: [],
+    movers: [],
+    sleeves: [],
+    flowTexture: createFlowTexture(),
+    logo: await loadLogo()
   }
 }
 
+// The camera shows a fixed number of pixels per scene unit, centred on the pipe works, and the
+// key light's shadow covers all of it.
+const fitView = (
+  stage: PipeWorksStage,
+  width: number,
+  height: number,
+  pixelsPerUnit: number
+): void => {
+  const halfWidth = width / 2 / pixelsPerUnit
+  const halfHeight = height / 2 / pixelsPerUnit
+  Object.assign(stage.camera, {
+    left: -halfWidth,
+    right: halfWidth,
+    top: halfHeight,
+    bottom: -halfHeight
+  })
+  stage.camera.updateProjectionMatrix()
+  const reach = Math.hypot(halfWidth, halfHeight) + WALL_MARGIN
+  Object.assign(stage.light.shadow.camera, {
+    left: -reach,
+    right: reach,
+    top: reach,
+    bottom: -reach,
+    far: PIPE_CAMERA_DISTANCE * 2
+  })
+  stage.light.shadow.camera.updateProjectionMatrix()
+  stage.renderer.setPixelRatio(getPixelRatio(window.devicePixelRatio, width, height))
+  stage.renderer.setSize(width, height, false)
+  stage.renderer.shadowMap.needsUpdate = true
+}
+
 /**
- * Frames the whole loop and its labels for a canvas shape. A tall canvas, such as a phone held
- * upright, gets the loop turned a quarter so it runs down the screen, and a smaller panel.
+ * Builds the pipe works again round the explanations as they are laid out: the frame of pipes
+ * with its elbows and flanges, a fixture for every station, hidden stripes over every run, and
+ * this page's logo on the live site's badge. The previous build is disposed of first.
  * @param stage The pipe works stage.
- * @param aspect Canvas width over height.
+ * @param width The canvas width in CSS pixels.
+ * @param height The canvas height in CSS pixels.
+ * @param frame Where the frame's corners and the stations go on the wall.
+ * @param pixelsPerUnit How many CSS pixels a scene unit covers.
+ * @returns The stage with the new build on the wall.
  */
-export const fitPipeWorksCamera = (stage: PipeWorksStage, aspect: number): void => {
-  const isTall = aspect < 1
-  // Turned this way, the flow starts at the top of the screen and runs down the right.
-  stage.works.rotation.y = VIEW_YAW - (isTall ? QUARTER_TURN : 0)
-  stage.panel.scale.setScalar(isTall ? PIPE_PANEL_TALL_SCALE : 1)
-  stage.scene.updateMatrixWorld(true)
-  fitCityCamera(
-    stage.camera,
-    createOutline(isTall).map((point) => point.applyMatrix4(stage.works.matrixWorld)),
-    aspect
+export const layoutPipeWorks = (
+  stage: PipeWorksStage,
+  width: number,
+  height: number,
+  frame: PipeFrame,
+  pixelsPerUnit: number
+): PipeWorksStage => {
+  stage.logo.removeFromParent()
+  disposeWorks(stage.works)
+  const kit = createKit(stage.flowTexture)
+  const segments = buildPipeSegments(buildPipeWaypoints(frame, PIPE_STATIONS, PIPE_RETURN_LANE))
+  const runs = segments.map((segment) => createRun(segment, kit))
+  const elbows = segments.flatMap((segment, index) =>
+    segment.endsAtCorner ? createElbow(segment, segments[(index + 1) % segments.length], kit) : []
   )
-}
-
-const labelPoint = new THREE.Vector3()
-const outwardInWorld = new THREE.Vector3()
-const towardsCamera = new THREE.Vector3()
-const cameraRight = new THREE.Vector3()
-
-const projectToCanvas = (camera: THREE.Camera): Omit<CanvasLabel, 'side'> => {
-  labelPoint.project(camera)
-  return { left: (labelPoint.x + 1) / 2, top: (1 - labelPoint.y) / 2 }
-}
-
-const LABEL_HEIGHTS: Record<LabelSide, number> = {
-  above: PIPE_LABEL_HEIGHT,
-  below: 0,
-  left: PIPE_HEIGHT,
-  right: PIPE_HEIGHT,
-  centre: PIPE_HEIGHT
-}
-
-// The side of the loop a station is on, as the camera sees it: the far side, the near side, or
-// one of the ends.
-const getLabelSide = (outward: THREE.Vector3): LabelSide => {
-  const facing = outward.dot(towardsCamera)
-  if (facing < -PIPE_LABEL_AWAY) return 'above'
-  if (facing > PIPE_LABEL_AWAY) return 'below'
-  return outward.dot(cameraRight) > 0 ? 'right' : 'left'
-}
-
-/**
- * Where each station's label goes on the canvas: just outside the loop, over a fixture on the far
- * side, under one on the near side and beside one at either end, so no label covers the pipe.
- * @param stage The pipe works stage, already fitted.
- * @returns One label per station, in station order.
- */
-export const getStationLabels = (stage: PipeWorksStage): CanvasLabel[] => {
-  towardsCamera.copy(stage.camera.position).setY(0).normalize()
-  cameraRight.crossVectors(UP, towardsCamera)
-  return stage.stations.map(({ object, outward }) => {
-    outwardInWorld.set(outward.x, 0, outward.z).transformDirection(stage.works.matrixWorld)
-    const side = getLabelSide(outwardInWorld)
-    labelPoint.set(
-      object.position.x + outward.x * PIPE_LABEL_OFFSET,
-      LABEL_HEIGHTS[side],
-      object.position.z + outward.z * PIPE_LABEL_OFFSET
-    )
-    stage.works.localToWorld(labelPoint)
-    return { ...projectToCanvas(stage.camera), side }
+  const built = PIPE_STATIONS.flatMap((station) => {
+    const placed = frame.stations.find(({ id }) => id === station.id)
+    return placed ? [createStation(station, placed.point, segments, kit)] : []
   })
+  built.find(({ logoAnchor }) => logoAnchor)?.logoAnchor?.add(stage.logo)
+  const stations = built.map(({ fixture }) => fixture)
+  const movers: FixtureMover[] = [
+    ...built.flatMap(({ movers: stationMovers }) => stationMovers),
+    { object: stage.logo, kind: 'logo', stationId: PIPE_HERE_STATION }
+  ]
+  const sleeves = runs.map(({ sleeve }) => sleeve)
+  const wall = createWall(width / pixelsPerUnit, height / pixelsPerUnit)
+  const works = createGroup([
+    ...runs.map(({ pipe }) => pipe),
+    ...sleeves.map(({ object }) => object),
+    ...elbows,
+    ...stations.map(({ object }) => object),
+    wall
+  ])
+  mergeStaticParts(works, stations, movers, [...sleeves.map(({ object }) => object), wall])
+  stage.scene.add(works)
+  const laidOut = { ...stage, works, stations, movers, sleeves }
+  fitView(laidOut, width, height, pixelsPerUnit)
+  return laidOut
 }
-
-/**
- * Where each workflow's pipe marker goes on the canvas, stuck on its pipe.
- * @param stage The pipe works stage, already fitted.
- * @returns One marker per workflow, in workflow order.
- */
-export const getMarkerLabels = (stage: PipeWorksStage): CanvasLabel[] =>
-  PIPE_LANES.map(({ marker: [x, z] }) => {
-    stage.works.localToWorld(labelPoint.set(x, PIPE_HEIGHT, z))
-    return { ...projectToCanvas(stage.camera), side: 'centre' }
-  })
 
 const raycaster = new THREE.Raycaster()
 const pointer = new THREE.Vector2()
@@ -848,7 +768,7 @@ const isWithin = (object: THREE.Object3D | null, ancestor: THREE.Object3D): bool
  * @param stage The pipe works stage.
  * @param clientX Pointer x in viewport pixels.
  * @param clientY Pointer y in viewport pixels.
- * @returns The station's id, or null over the pipes or the floor.
+ * @returns The station's id, or null over the pipes or the wall.
  */
 export const pickStation = (
   stage: PipeWorksStage,
@@ -869,27 +789,30 @@ export const pickStation = (
 }
 
 /**
- * Moves the pipe works to a moment: the stripes slide along the pipes in the direction of the
- * flow, handwheels rock, fans spin, the gauge's needle twitches, and the station pointed at glows.
+ * Shows the pipe works a moment after a station was pointed at: that station glows, stripes run
+ * through the pipe into it, and its moving part turns. Everything else stays at rest.
  * @param stage The pipe works stage.
- * @param seconds Time since the pipe works started moving.
- * @param hovered The station pointed at, or null.
+ * @param seconds Time since the station was pointed at; zero holds it still.
+ * @param active The station pointed at, or null.
  */
 export const movePipeWorks = (
   stage: PipeWorksStage,
   seconds: number,
-  hovered: string | null
+  active: string | null
 ): void => {
   const travelled = seconds * PIPE_STRIPE_SPEED
   stage.flowTexture.offset.set(0, Math.floor(travelled) - travelled)
-  stage.movers.forEach(({ object, kind, phase }) => {
-    const angle = getMoverAngle(kind, seconds, phase)
-    if (kind === 'needle') object.rotation.z = angle
-    else object.rotation.y = angle
+  stage.sleeves.forEach(({ object, leadsTo }) => {
+    object.visible = leadsTo === active
+  })
+  stage.movers.forEach(({ object, kind, stationId }) => {
+    const angle = getMoverAngle(kind, stationId === active ? seconds : 0)
+    if (kind === 'logo') object.rotation.y = angle
+    else object.rotation.z = angle
   })
   stage.stations.forEach(({ id, materials, laneColor }) =>
     materials.forEach((material) =>
-      material.emissive.setHex(id === hovered ? laneColor : 0).multiplyScalar(PIPE_HOVER_GLOW)
+      material.emissive.setHex(id === active ? laneColor : 0).multiplyScalar(PIPE_HOVER_GLOW)
     )
   )
 }

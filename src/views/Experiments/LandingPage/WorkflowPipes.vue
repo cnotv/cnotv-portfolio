@@ -1,103 +1,120 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { assetsRelease, disposeScene } from '@webgamekit/threejs'
-import LcdScreen from './LcdScreen.vue'
-import { getScreenRect } from './cityStage'
-import {
-  createPipeWorksStage,
-  fitPipeWorksCamera,
-  getStationLabels,
-  getMarkerLabels,
-  pickStation,
-  movePipeWorks
-} from './pipeWorksStage'
+import { createPipeWorksStage, layoutPipeWorks, pickStation, movePipeWorks } from './pipeWorksStage'
+import { getStationPlacements, getPipeFrame } from './pipeLayout'
 import {
   PIPE_STATIONS,
   PIPE_LANES,
-  PIPE_IDLE_TITLE,
-  PIPE_IDLE_LINE,
+  PIPE_TITLE,
+  PIPE_SUMMARY,
   PIPE_HERE_STATION,
   PIPE_HERE_LABEL,
-  PIPE_LOGO_MODEL
+  PIPE_LOGO_MODEL,
+  PIPE_PIXELS_PER_UNIT,
+  PIPE_NARROW_PIXELS_PER_UNIT,
+  PIPE_NARROW_QUERY
 } from './config'
-import type { PipeWorksStage, CanvasLabel, CanvasRect } from './types'
+import type { PipeWorksStage, PlacedCard } from './types'
 
 const MILLISECONDS_PER_SECOND = 1000
-const PERCENT = 100
+const STEP_DIGITS = 2
 
+const works = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
-const hovered = ref<string | null>(null)
-const hoveredStation = computed(() => PIPE_STATIONS.find(({ id }) => id === hovered.value))
-const stationLabels = ref<CanvasLabel[]>([])
-const markerLabels = ref<CanvasLabel[]>([])
-const screenRect = ref<CanvasRect | null>(null)
-// Upright, the loop is too narrow for the pipe markers; the paint still tells the workflows apart.
-const isTall = ref(false)
+const active = ref<string | null>(null)
 const laneTitles = Object.fromEntries(PIPE_LANES.map(({ id, title }) => [id, title]))
-
-const toPlacement = (label: CanvasLabel | undefined) =>
-  label ? { left: `${label.left * PERCENT}%`, top: `${label.top * PERCENT}%` } : undefined
+// Each explanation places itself in the grid, one way on a wide page and another on a narrow one.
+const cardStyles = getStationPlacements(PIPE_STATIONS).map(
+  ({ wideRow, wideColumn, narrowRow }) => ({
+    '--wide-row': wideRow,
+    '--wide-column': wideColumn,
+    '--narrow-row': narrowRow
+  })
+)
+const toStep = (index: number) => String(index + 1).padStart(STEP_DIGITS, '0')
 
 let stage: PipeWorksStage | null = null
 let frameId = 0
 let isOnScreen = false
+let activatedAt = 0
 let resizeObserver: ResizeObserver | null = null
 let visibilityObserver: IntersectionObserver | null = null
-const startedAt = performance.now()
 const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const narrowPage = window.matchMedia(PIPE_NARROW_QUERY)
 
-// The pipes flow only while they are on screen; with motion reduced they stand still and are
-// drawn again only when something changes.
+// The pipes are drawn once and stand still; only while a station is pointed at, on screen and
+// with motion allowed, does it keep drawing to run that station's flow and moving part.
 const renderFrame = (): void => {
+  frameId = 0
   if (!stage) return
-  const seconds = isStill ? 0 : (performance.now() - startedAt) / MILLISECONDS_PER_SECOND
-  movePipeWorks(stage, seconds, hovered.value)
+  const isMoving = Boolean(active.value) && isOnScreen && !isStill
+  const seconds = isMoving ? (performance.now() - activatedAt) / MILLISECONDS_PER_SECOND : 0
+  movePipeWorks(stage, seconds, active.value)
   stage.renderer.render(stage.scene, stage.camera)
-  frameId = isOnScreen && !isStill ? requestAnimationFrame(renderFrame) : 0
+  if (isMoving) frameId = requestAnimationFrame(renderFrame)
 }
 
 const requestRender = (): void => {
   if (!frameId) frameId = requestAnimationFrame(renderFrame)
 }
 
-const resizeStage = (): void => {
-  if (!stage || !canvas.value) return
-  const { clientWidth, clientHeight } = canvas.value
-  stage.renderer.setSize(clientWidth, clientHeight, false)
-  fitPipeWorksCamera(stage, clientWidth / clientHeight)
-  isTall.value = clientWidth < clientHeight
-  stationLabels.value = getStationLabels(stage)
-  markerLabels.value = getMarkerLabels(stage)
-  screenRect.value = getScreenRect(stage.camera, stage.screen)
+const setActive = (id: string | null): void => {
+  if (id === active.value) return
+  active.value = id
+  activatedAt = performance.now()
+  requestRender()
+}
+
+const measureCards = (element: HTMLElement): PlacedCard[] => {
+  const origin = element.getBoundingClientRect()
+  return [...element.querySelectorAll<HTMLElement>('[data-station]')].map((card) => {
+    const { left, top, width, height } = card.getBoundingClientRect()
+    return {
+      id: card.dataset.station ?? '',
+      left: left - origin.left,
+      top: top - origin.top,
+      width,
+      height
+    }
+  })
+}
+
+// The pipes are fitted round the explanations, so they are built again whenever those move.
+const layout = (): void => {
+  if (!stage || !works.value) return
+  const { clientWidth: width, clientHeight: height } = works.value
+  const pixelsPerUnit = narrowPage.matches ? PIPE_NARROW_PIXELS_PER_UNIT : PIPE_PIXELS_PER_UNIT
+  const frame = getPipeFrame(
+    { width, height },
+    measureCards(works.value),
+    PIPE_STATIONS,
+    pixelsPerUnit
+  )
+  stage = layoutPipeWorks(stage, width, height, frame, pixelsPerUnit)
   requestRender()
 }
 
 const onPointerMove = (event: PointerEvent): void => {
-  if (!stage) return
-  const station = pickStation(stage, event.clientX, event.clientY)
-  if (station === hovered.value) return
-  hovered.value = station
-  requestRender()
-}
-
-const onPointerLeave = (): void => {
-  hovered.value = null
-  requestRender()
+  if (stage) setActive(pickStation(stage, event.clientX, event.clientY))
 }
 
 onMounted(async () => {
   if (!canvas.value) return
-  stage = await createPipeWorksStage(canvas.value)
+  const created = await createPipeWorksStage(canvas.value)
   // The component can unmount while the logo loads, taking the canvas with it.
-  if (!canvas.value) return
-  resizeObserver = new ResizeObserver(resizeStage)
-  resizeObserver.observe(canvas.value)
+  if (!works.value) {
+    disposeScene(created.renderer, created.scene)
+    return
+  }
+  stage = created
+  resizeObserver = new ResizeObserver(layout)
+  resizeObserver.observe(works.value)
   visibilityObserver = new IntersectionObserver(([entry]) => {
     isOnScreen = entry.isIntersecting
     if (isOnScreen) requestRender()
   })
-  visibilityObserver.observe(canvas.value)
-  resizeStage()
+  visibilityObserver.observe(works.value)
 })
 
 onUnmounted(() => {
@@ -112,66 +129,59 @@ onUnmounted(() => {
 
 <template>
   <section class="workflow-pipes" aria-labelledby="pipes-title">
-    <!-- The control panel's display carries the section; its name stays for screen readers. -->
-    <h2 id="pipes-title" class="sr-only">{{ PIPE_IDLE_TITLE }}</h2>
-    <p class="sr-only">{{ PIPE_IDLE_LINE }}</p>
-    <div class="workflow-pipes__stage">
+    <h2 id="pipes-title" class="sr-only">{{ PIPE_TITLE }}</h2>
+    <p class="sr-only">{{ PIPE_SUMMARY }}</p>
+    <div ref="works" class="workflow-pipes__works">
+      <!-- The plumbing draws what the list below says, so it stays out of the reading order. -->
       <canvas
         ref="canvas"
         class="workflow-pipes__canvas"
-        :class="{ 'workflow-pipes__canvas--pointing': hovered }"
-        role="img"
-        aria-label="A loop of plumbing carrying every change to this page, from an issue to the live site and back"
+        aria-hidden="true"
         @pointermove="onPointerMove"
-        @pointerdown="onPointerMove"
-        @pointerleave="onPointerLeave"
-      />
-      <LcdScreen
-        v-if="screenRect"
-        :rect="screenRect"
-        :title="hoveredStation?.title ?? PIPE_IDLE_TITLE"
-        :line="hoveredStation?.line ?? PIPE_IDLE_LINE"
-        :describing="Boolean(hoveredStation)"
+        @pointerleave="setActive(null)"
       />
       <ol class="workflow-pipes__stations">
         <li
           v-for="(station, index) in PIPE_STATIONS"
           :key="station.id"
+          :data-station="station.id"
           class="workflow-pipes__station"
           :class="[
-            `workflow-pipes__station--${stationLabels[index]?.side ?? 'below'}`,
-            { 'workflow-pipes__station--hovered': hovered === station.id }
+            `workflow-pipes__station--${station.side}`,
+            { 'workflow-pipes__station--active': active === station.id }
           ]"
-          :style="toPlacement(stationLabels[index])"
+          :style="cardStyles[index]"
+          @pointerenter="setActive(station.id)"
+          @pointerleave="setActive(null)"
         >
-          <template v-if="stationLabels[index]">
-            <span class="workflow-pipes__station-title" aria-hidden="true">{{
-              station.title
-            }}</span>
-            <span
-              v-if="station.id === PIPE_HERE_STATION"
-              class="workflow-pipes__here"
-              aria-hidden="true"
-            >
+          <p class="workflow-pipes__lane">
+            <span aria-hidden="true">{{ toStep(index) }}</span>
+            {{ laneTitles[station.lane] }}
+            <span v-if="station.id === PIPE_HERE_STATION" class="workflow-pipes__here">
               {{ PIPE_HERE_LABEL }}
             </span>
-          </template>
-          <span class="sr-only">
-            {{ station.title }}, {{ laneTitles[station.lane] }}: {{ station.line }}
-          </span>
+          </p>
+          <h3 class="workflow-pipes__title">{{ station.title }}</h3>
+          <p class="workflow-pipes__text">{{ station.text }}</p>
+          <ol
+            v-if="station.diagram"
+            class="workflow-pipes__diagram"
+            :aria-label="`${station.title}, step by step`"
+          >
+            <li
+              v-for="(parts, partsIndex) in station.diagram"
+              :key="partsIndex"
+              class="workflow-pipes__diagram-step"
+            >
+              <span class="workflow-pipes__parts">
+                <span v-for="part in parts" :key="part" class="workflow-pipes__part">
+                  {{ part }}
+                </span>
+              </span>
+            </li>
+          </ol>
         </li>
       </ol>
-      <ul v-show="!isTall" class="workflow-pipes__markers" aria-hidden="true">
-        <li
-          v-for="(lane, index) in PIPE_LANES"
-          v-show="markerLabels[index]"
-          :key="lane.id"
-          class="workflow-pipes__marker"
-          :style="toPlacement(markerLabels[index])"
-        >
-          {{ lane.title }}
-        </li>
-      </ul>
     </div>
   </section>
 </template>
@@ -182,101 +192,166 @@ onUnmounted(() => {
   position: relative;
 }
 
-/* The labels and the display are placed in fractions of the canvas, so this box is the canvas's. */
-.workflow-pipes__stage {
+/* The gutters round the explanations are where the pipes run. */
+.workflow-pipes__works {
   position: relative;
+  padding: var(--spacing-20);
 }
 
-/* App.vue positions every canvas absolutely for full-screen scenes; this one sits in the flow. */
+/* App.vue positions every canvas absolutely for full-screen scenes; this one covers the works. */
 .workflow-pipes__canvas {
-  position: relative;
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: clamp(18rem, 44vw, 34rem);
+  height: 100%;
   touch-action: pan-y;
 }
 
-/* A phone held upright turns the loop to run down the screen, so the canvas grows tall. */
-@media (orientation: portrait) and (width <= 640px) {
-  .workflow-pipes__canvas {
-    height: clamp(24rem, 115vw, 40rem);
-  }
-}
-
-.workflow-pipes__canvas--pointing {
-  cursor: pointer;
-}
-
-.workflow-pipes__stations,
-.workflow-pipes__markers {
+/* Wide, the AI side's explanations climb the left column and the CI side's descend the right. */
+.workflow-pipes__stations {
+  position: relative;
+  display: grid;
   margin: 0;
   padding: 0;
+  grid-template-columns: 1fr 1fr;
   list-style: none;
-}
-
-.workflow-pipes__station,
-.workflow-pipes__marker {
-  position: absolute;
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  white-space: nowrap;
+  gap: var(--spacing-8) var(--spacing-16);
   pointer-events: none;
 }
 
-/* Over a fixture on the far side of the loop, under one on the near side, beside one at an end. */
 .workflow-pipes__station {
   display: grid;
-  justify-items: center;
-  color: var(--color-canvas-overlay-muted);
-  font-size: var(--font-size-2xs);
-  letter-spacing: 0.15em;
+  max-width: 28rem;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-canvas-overlay-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-canvas-overlay-surface);
+  color: var(--color-canvas-overlay-foreground);
+  pointer-events: auto;
+  grid-column: var(--wide-column);
+  grid-row: var(--wide-row);
+  align-self: center;
+  gap: var(--spacing-2);
   text-shadow: var(--shadow-text-canvas-overlay);
 }
 
-.workflow-pipes__station--above {
-  transform: translate(-50%, -100%);
-}
-
-.workflow-pipes__station--below {
-  transform: translateX(-50%);
-}
-
-.workflow-pipes__station--left,
-.workflow-pipes__station--right {
-  max-width: var(--spacing-16);
-  white-space: normal;
-}
-
 .workflow-pipes__station--left {
-  justify-items: end;
-  transform: translate(-100%, -50%);
-  text-align: end;
+  justify-self: start;
 }
 
 .workflow-pipes__station--right {
-  justify-items: start;
-  transform: translateY(-50%);
-  text-align: start;
+  justify-self: end;
 }
 
-.workflow-pipes__station--hovered {
-  color: var(--color-canvas-overlay-accent);
+.workflow-pipes__station--top,
+.workflow-pipes__station--bottom {
+  justify-self: center;
+}
+
+.workflow-pipes__station--active {
+  border-color: var(--color-canvas-overlay-accent);
+}
+
+/* Narrow, one column alternates between the two sides, each level with its own fixture. */
+@media (width <= 640px) {
+  .workflow-pipes__works {
+    padding: var(--spacing-12);
+  }
+
+  .workflow-pipes__stations {
+    grid-template-columns: 1fr;
+    row-gap: var(--spacing-4);
+  }
+
+  .workflow-pipes__station {
+    max-width: none;
+    padding: var(--spacing-3);
+    grid-column: 1;
+    grid-row: var(--narrow-row);
+    justify-self: stretch;
+  }
+}
+
+.workflow-pipes__lane,
+.workflow-pipes__title,
+.workflow-pipes__text {
+  margin: 0;
+}
+
+.workflow-pipes__lane {
+  display: flex;
+  color: var(--color-canvas-overlay-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-2xs);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  gap: var(--spacing-2);
 }
 
 .workflow-pipes__here {
   color: var(--color-canvas-overlay-accent);
-  letter-spacing: 0.1em;
 }
 
-/* A marker stuck on the pipe, naming the workflow the pipe carries. */
-.workflow-pipes__marker {
-  transform: translate(-50%, -50%);
+.workflow-pipes__title {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  font-weight: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.workflow-pipes__station--active .workflow-pipes__title {
+  color: var(--color-canvas-overlay-accent);
+}
+
+.workflow-pipes__text {
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+
+/* The steps in order, left to right. */
+.workflow-pipes__diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--spacing-2);
+}
+
+.workflow-pipes__diagram-step {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.workflow-pipes__diagram-step + .workflow-pipes__diagram-step::before {
+  color: var(--color-canvas-overlay-muted);
+  content: '→' / '';
+}
+
+/* The parts of one step run side by side, so they stack. */
+.workflow-pipes__parts {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-1);
+}
+
+/* Narrow, they wrap in a row instead, so a step stays short. */
+@media (width <= 640px) {
+  .workflow-pipes__parts {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+.workflow-pipes__part {
   padding: var(--spacing-0-5) var(--spacing-1-5);
   border: 1px solid var(--color-canvas-overlay-border);
   border-radius: var(--radius-sm);
-  background-color: var(--color-canvas-overlay-surface);
-  color: var(--color-canvas-overlay-foreground);
+  font-family: var(--font-mono);
   font-size: var(--font-size-2xs);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
 }
 </style>

@@ -1,4 +1,4 @@
-import type { SkillArea, HeroLook, PipeLane, PipeStation } from './types'
+import type { SkillArea, HeroLook, PipeLane, PipeLaneId, PipeStation } from './types'
 
 /** Seconds each phase of the wake up and jump lasts, in order. */
 export const INTRO_TIMING = {
@@ -540,237 +540,242 @@ export const DISTRICT_LIFT_EASE = 0.2
 export const DISTRICT_LIFT_SETTLED = 0.002
 export const CITY_MAX_PIXEL_RATIO = 2
 
-/**
- * The pipe works under the market: one loop of plumbing that carries every change to this page,
- * from an issue through an agent, the checks and the deploy, and from an error back to an issue.
- * The corners of the loop on the floor, in the order the flow passes them.
- */
-export const PIPE_CORNERS: readonly (readonly [number, number])[] = [
-  [-11, -4.5],
-  [11, -4.5],
-  [11, 4.5],
-  [-11, 4.5]
-]
-
-/** The workflows, painted like colour-coded plumbing, each with where its pipe marker is stuck. */
+/** The workflows, painted like colour-coded plumbing. */
 export const PIPE_LANES: PipeLane[] = [
-  { id: 'ai', title: 'AI workflow', color: 0xc3b4e6, marker: [0, -4.5] },
-  { id: 'ci', title: 'CI workflow', color: 0xa9d8c3, marker: [3, 4.5] },
-  { id: 'debug', title: 'Debug workflow', color: 0xe6aebd, marker: [-3, 4.5] }
+  { id: 'ai', title: 'AI', color: 0xc3b4e6 },
+  { id: 'ci', title: 'CI', color: 0xa9d8c3 },
+  { id: 'debug', title: 'Debug', color: 0xe6aebd }
 ]
+/** The workflow the thin pipe back along the bottom carries, from the live site to Claude Code. */
+export const PIPE_RETURN_LANE: PipeLaneId = 'debug'
 
-/** Every station on the loop, in the order the flow reaches it, each sitting on the pipe. */
+/**
+ * Every station in the order the flow reaches it: up the left side from Claude Code to the pull
+ * request on top, down the right side to the live site, and back along the bottom. Nothing here
+ * names a host, an account or a secret.
+ */
 export const PIPE_STATIONS: PipeStation[] = [
-  {
-    id: 'issue',
-    lane: 'ai',
-    fixture: 'tank',
-    title: 'Issue',
-    line: 'Every change starts as a GitHub issue, written by hand or filed by Sentry.',
-    position: [-7.5, -4.5]
-  },
-  {
-    id: 'claude-action',
-    lane: 'ai',
-    fixture: 'valve',
-    title: '@claude',
-    line: 'Mentioning @claude on an issue opens the valve: a GitHub Action starts Claude Code.',
-    position: [-2.5, -4.5]
-  },
   {
     id: 'claude-code',
     lane: 'ai',
+    side: 'left',
     fixture: 'pump',
     title: 'Claude Code',
-    line: 'The agent branches off main and writes the tests and the fix, following the rules of the repository.',
-    position: [2.5, -4.5]
+    text: 'A request in a session, or an issue that mentions @claude, starts the agent. It reads the repository rules first: how code is written here, how it is tested and when a change counts as done.',
+    diagram: [
+      ['request', 'bug issue'],
+      ['AGENTS.md', 'scoped rules', 'skills']
+    ]
+  },
+  {
+    id: 'issue',
+    lane: 'ai',
+    side: 'left',
+    fixture: 'tank',
+    title: 'Issue and branch',
+    text: 'Every change gets an issue that says what and why, and a fresh branch named after it, cut from main.'
+  },
+  {
+    id: 'code',
+    lane: 'ai',
+    side: 'left',
+    fixture: 'valve',
+    title: 'Tests, then code',
+    text: 'The tests that describe the change come first, then the code that makes them pass. Lint rules keep it typed, functional and documented.'
+  },
+  {
+    id: 'verify',
+    lane: 'ai',
+    side: 'left',
+    fixture: 'gauge',
+    title: 'Verify',
+    text: 'Before calling it done, the agent runs the same checks as CI, measures frame rate and draw calls, and looks at the page in a headless browser.',
+    diagram: [['lint', 'unit tests', 'build'], ['performance'], ['screenshot', 'GIF']]
   },
   {
     id: 'pull-request',
     lane: 'ci',
+    side: 'top',
     fixture: 'valve',
     title: 'Pull request',
-    line: 'Opened as a draft with a screenshot, a GIF and a manual test, and merged once it is reviewed.',
-    position: [7.5, -4.5]
+    text: 'Opened as a draft at the first commit, with a screenshot, a GIF and a manual test. It is marked ready once every check is green, and a person reviews and merges it.'
   },
   {
     id: 'checks',
     lane: 'ci',
-    fixture: 'tank',
+    side: 'right',
+    fixture: 'gauge',
     title: 'Checks',
-    line: 'Lint, format, unit tests, build, Lighthouse, bundle size and a Docker build filter every change.',
-    position: [11, 0]
+    text: 'GitHub Actions runs every check on the pull request. The container image is built too, without being pushed, so a broken image fails here rather than at deploy.',
+    diagram: [
+      ['up to date with main'],
+      ['lint', 'format', 'unit tests', 'build'],
+      ['Lighthouse', 'bundle size']
+    ]
+  },
+  {
+    id: 'merge',
+    lane: 'ci',
+    side: 'right',
+    fixture: 'valve',
+    title: 'Merge',
+    text: 'Main only takes changes that are rebased on it and green. Merging is what sends a change on to the server.'
+  },
+  {
+    id: 'image',
+    lane: 'ci',
+    side: 'right',
+    fixture: 'tank',
+    title: 'Image',
+    text: 'The tests run again, then the site is built inside a container image and its source maps go to Sentry. Build secrets are mounted for that one step and never stored in the image.',
+    diagram: [
+      ['tests'],
+      ['site build', 'source maps'],
+      ['web server image'],
+      ['container registry']
+    ]
   },
   {
     id: 'deploy',
     lane: 'ci',
+    side: 'right',
     fixture: 'pump',
     title: 'Deploy',
-    line: 'Merging to main builds the image, uploads its source maps to Sentry and runs it on the Hetzner host.',
-    position: [6, 4.5]
+    text: 'The workflow reaches the server over SSH, pulls the new image and recreates the container, then clears out old images. Lighthouse then scores the live page.',
+    diagram: [['SSH'], ['pull image'], ['recreate container'], ['prune old images']]
   },
   {
     id: 'site',
-    lane: 'debug',
-    fixture: 'outlet',
+    lane: 'ci',
+    side: 'right',
+    fixture: 'badge',
     title: 'cnotv.xyz',
-    line: 'This page, served by Caddy. You are here.',
-    position: [0, 4.5]
+    text: 'A small web server in the container serves the built files. Hashed assets are cached for a year; the page itself never is, so a deploy shows up on the next visit.'
   },
   {
     id: 'sentry',
     lane: 'debug',
+    side: 'bottom',
     fixture: 'gauge',
     title: 'Sentry',
-    line: 'Errors from this page arrive with their source maps and the release that shipped them.',
-    position: [-6, 4.5]
+    text: 'Errors on this page reach Sentry with the release that shipped them, and the source maps turn them back into readable stack traces.',
+    diagram: [['error'], ['source map'], ['stack trace']]
   },
   {
     id: 'alert',
     lane: 'debug',
+    side: 'bottom',
     fixture: 'valve',
     title: 'Alert rule',
-    line: 'A new error trips an alert that files a bug issue on GitHub for @claude to fix.',
-    position: [-11, 0]
+    text: 'A new error trips an alert rule that files a bug issue on GitHub for @claude, and the loop starts again.'
   }
 ]
 
-/** What the control panel's display shows while no station is pointed at. */
-export const PIPE_IDLE_TITLE = 'How this page is made'
-export const PIPE_IDLE_LINE =
-  'Built by agents, checked by CI, watched by Sentry, and fixed in a loop.'
-/** The label under the station a visitor is looking at. */
+/** The section's name and what it shows, for screen readers and search. */
+export const PIPE_TITLE = 'How this page is made'
+export const PIPE_SUMMARY =
+  'Claude Code writes each change and opens a pull request, CI checks it and ships it to the server, and Sentry sends what breaks back to Claude.'
+/** The station a visitor is looking at, and what its explanation is tagged with. */
 export const PIPE_HERE_STATION = 'site'
 export const PIPE_HERE_LABEL = 'You are here'
 
-/** Pipe sizes, in scene units: the height of the pipe's centre and the bend of every elbow. */
-export const PIPE_HEIGHT = 0.9
-export const PIPE_RADIUS = 0.28
-export const PIPE_ELBOW_RADIUS = 0.8
-export const PIPE_RADIAL_SEGMENTS = 20
-export const PIPE_FLANGE_RADIUS = 0.42
+/**
+ * How many CSS pixels a scene unit covers, so pipes keep their thickness at any page width, and
+ * fewer on a narrow page, where the gutters the pipes run in are narrower too.
+ */
+export const PIPE_PIXELS_PER_UNIT = 24
+export const PIPE_NARROW_PIXELS_PER_UNIT = 18
+/** The same width as the stylesheet's narrow layout, where the explanations stack in one column. */
+export const PIPE_NARROW_QUERY = '(width <= 640px)'
+
+/** The longest side of the drawing buffer, in device pixels; phones refuse anything larger. */
+export const PIPE_MAX_CANVAS_SIZE = 4096
+/** Pipe sizes, in scene units: the frame, the thin return pipe and the bend of every elbow. */
+export const PIPE_RADIUS = 0.32
+export const PIPE_RETURN_RADIUS = 0.2
+export const PIPE_ELBOW_RADIUS = 0.9
+/** Flanges are this much wider than the pipe they join. */
+export const PIPE_FLANGE_SCALE = 1.45
 export const PIPE_FLANGE_THICKNESS = 0.14
-/** How far either side of a station its fixture reaches along the pipe, where the flanges are. */
-export const PIPE_FIXTURE_REACH = 1
-/** A run at least this long stands on a support in its middle. */
-export const PIPE_SUPPORT_MIN_RUN = 3
-/** The painted flow stripes: scene units between two chevrons, and how many pass a point a second. */
+/** How far either side of a station its fixture reaches along the pipe, where its flanges are. */
+export const PIPE_FIXTURE_REACH = 1.5
+/** Stations closer than this on one pipe are spread out evenly along it instead. */
+export const PIPE_FIXTURE_SPACING = 3.5
+export const PIPE_RADIAL_SEGMENTS = 20
+export const PIPE_ROUND_SEGMENTS = 24
+export const PIPE_ELBOW_SEGMENTS = 12
+/** The chevrons that run through a pipe into the station pointed at. */
 export const PIPE_STRIPE_SPACING = 1.1
-export const PIPE_STRIPE_SPEED = 0.7
+export const PIPE_STRIPE_SPEED = 1.4
 export const PIPE_STRIPE_TEXTURE_SIZE = 64
+export const PIPE_STRIPE_OPACITY = 0.85
+/** As shares of one stripe: the tip and tail along the pipe, the line width and how far each arm spreads round it. */
+export const PIPE_STRIPE_SHAPE = { tip: 0.25, tail: 0.65, width: 0.12, spread: 0.18 }
 /** Cream fixtures, slate fittings and an ink needle, so the painted pipes carry the colour. */
 export const PIPE_FIXTURE_COLOR = 0xeee5d4
 export const PIPE_FITTING_COLOR = 0x7d8aa6
 export const PIPE_NEEDLE_COLOR = 0x26324d
-export const PIPE_STRIPE_TONE = 'rgb(214 214 214)'
-export const PIPE_ROUGHNESS = 0.75
-export const PIPE_SHADOW_OPACITY = 0.2
+export const PIPE_ALARM_COLOR = 0xd98c9c
+export const PIPE_ROUGHNESS = 0.6
+/** The wall the pipes hang on: how far behind them it is, and how dark their shadows fall on it. */
+export const PIPE_WALL_DEPTH = 0.9
+export const PIPE_SHADOW_OPACITY = 0.3
+/** The key light comes from the top left, in front of the wall. */
+export const PIPE_LIGHT_DIRECTION = [-0.5, 0.8, 1] as const
+export const PIPE_CAMERA_DISTANCE = 30
 /** How brightly a station glows in its workflow's colour while it is pointed at. */
 export const PIPE_HOVER_GLOW = 0.35
-/** Room left around the loop for the labels, in scene units. */
-export const PIPE_FRAME_MARGIN = 2
-/** Room across a tall canvas, where the labels of the loop's long sides hang beside it. */
-export const PIPE_FRAME_SIDE_MARGIN = 4
-/** Labels stand this far out from the loop, and this high when they hang over a fixture. */
-export const PIPE_LABEL_OFFSET = 1.3
-export const PIPE_LABEL_HEIGHT = 2.7
-/** The control panel in the middle of the loop: its screen, its bezel and how far it leans back. */
-export const PIPE_PANEL_WIDTH = 6.8
-export const PIPE_PANEL_HEIGHT = 1.7
-export const PIPE_PANEL_BEZEL = 0.25
-export const PIPE_PANEL_DEPTH = 0.3
-export const PIPE_PANEL_RISE = 0.5
-export const PIPE_PANEL_LEAN = 0.75
-/** How far back from the middle of the loop the panel stands, clear of the outlet in front. */
-export const PIPE_PANEL_SETBACK = 0.9
-/** The logo standing on this page's outlet, as wide as this. */
-export const PIPE_LOGO_WIDTH = 2
+/** This page's logo on the live site's badge, as wide as this. */
+export const PIPE_LOGO_WIDTH = 1.9
 /** Periwinkle, the hero's lit lettering, so the logo stands out from the dark page. */
 export const PIPE_LOGO_COLOR = 0xb4c6f0
 export const PIPE_LOGO_MODEL = 'cnotv.glb'
 /**
- * How the fixtures move, in radians and seconds: handwheels rock back and forth, pump fans spin,
- * and the Sentry gauge's needle rests near the middle until an error swings it into the red.
+ * How a pointed at station's moving part runs, in radians and seconds: a handwheel rocks, a pump
+ * spins, a gauge's needle sweeps from rest into the red and back, and the logo turns to and fro.
  */
-export const PIPE_WHEEL_SWING = 1.4
-export const PIPE_WHEEL_SPEED = 0.7
-export const PIPE_FAN_SPEED = 5
+export const PIPE_WHEEL_SWING = 1.2
+export const PIPE_WHEEL_SPEED = 2.4
+export const PIPE_FAN_SPEED = 6
 export const PIPE_NEEDLE_REST = -0.7
-export const PIPE_NEEDLE_SWAY = 0.12
-export const PIPE_NEEDLE_SWAY_SPEED = 1.6
-export const PIPE_NEEDLE_SPIKE = 1.9
-export const PIPE_NEEDLE_SPIKE_PERIOD = 6
-export const PIPE_NEEDLE_SPIKE_SHARE = 0.12
-/** The red end of the Sentry gauge's dial, as needle angles from straight up, turning left. */
+export const PIPE_NEEDLE_SWEEP = 2.6
+export const PIPE_NEEDLE_SPEED = 1.8
+export const PIPE_LOGO_SWAY = 0.5
+export const PIPE_LOGO_SPEED = 1.5
+/** The red end of a gauge's dial, as needle angles from straight up, turning left. */
 export const PIPE_GAUGE_ALARM_START = 1.5
 export const PIPE_GAUGE_ALARM_LENGTH = 0.8
-export const PIPE_ALARM_COLOR = 0xd98c9c
-export const PIPE_SCREEN_COLOR = 0x0e1a1f
-/** Segments for every round part, and for the bend of an elbow. */
-export const PIPE_ROUND_SEGMENTS = 24
-export const PIPE_ELBOW_SEGMENTS = 12
-/** The stand under a long run: a post from a foot plate up to a saddle under the pipe. */
-export const PIPE_SUPPORT = {
-  postRadius: 0.07,
-  footRadius: 0.3,
-  footHeight: 0.06,
-  saddleWidth: 0.5,
-  saddleHeight: 0.12
-}
-/** The sizes of each fixture's parts, in scene units, measured up from the floor under it. */
+/** Each fixture's parts in scene units, built round a pipe running up through it, facing the visitor. */
 export const PIPE_FIXTURE_SHAPES = {
-  tank: {
-    radius: 0.8,
-    height: 1.9,
-    bandHeight: 0.16,
-    bandLevels: [0.4, 1.5],
-    knobRadius: 0.16,
-    knobHeight: 0.2
-  },
+  tank: { radius: 1, length: 1.6, domeDepth: 0.5, bandHeight: 0.16, bandLevels: [-0.5, 0.5] },
   valve: {
-    bodyRadius: 0.46,
-    bonnetRadius: 0.16,
-    bonnetHeight: 0.45,
-    stemRadius: 0.05,
-    stemHeight: 0.4,
-    wheelRadius: 0.42,
-    wheelTube: 0.06,
-    spokeWidth: 0.05
+    bodyRadius: 0.6,
+    bonnetRadius: 0.22,
+    bonnetLength: 0.55,
+    wheelRadius: 0.7,
+    wheelTube: 0.08,
+    spokeWidth: 0.08
   },
   pump: {
-    baseWidth: 1.7,
-    baseHeight: 0.22,
-    baseDepth: 1.1,
-    voluteRadius: 0.6,
-    voluteDepth: 0.7,
-    motorRadius: 0.4,
-    motorHeight: 0.85,
-    fanRadius: 0.42,
-    fanHeight: 0.06,
-    bladeWidth: 0.12
+    housingRadius: 0.95,
+    housingDepth: 0.8,
+    coverRadius: 0.78,
+    hubRadius: 0.18,
+    bladeLength: 0.65,
+    bladeWidth: 0.2,
+    bladeCount: 3
   },
   gauge: {
-    riserRadius: 0.09,
-    riserHeight: 0.6,
-    dialRadius: 0.55,
-    dialDepth: 0.18,
-    faceRadius: 0.47,
-    alarmInner: 0.33,
-    alarmOuter: 0.44,
-    needleWidth: 0.05,
-    needleLength: 0.38
+    stemRadius: 0.16,
+    stemLength: 0.45,
+    dialRadius: 0.95,
+    dialDepth: 0.24,
+    faceRadius: 0.83,
+    alarmInner: 0.58,
+    alarmOuter: 0.76,
+    needleWidth: 0.08,
+    needleLength: 0.66,
+    hubRadius: 0.11
   },
-  outlet: {
-    width: 1.7,
-    height: 1.3,
-    corner: 0.12,
-    plateRadius: 1.05,
-    plateHeight: 0.12
-  }
+  badge: { radius: 1.35, depth: 0.25, faceRadius: 1.2 }
 }
-/** The chevrons painted on the pipes, as shares of one stripe: the tip, the tail and the width. */
-export const PIPE_STRIPE_SHAPE = { tip: 0.3, tail: 0.75, width: 0.16 }
-/** A label hangs over its fixture when the side it is on faces this far away from the camera. */
-export const PIPE_LABEL_AWAY = 0.3
-/** How much smaller the control panel is on a tall canvas, where the loop is narrow. */
-export const PIPE_PANEL_TALL_SCALE = 0.7
