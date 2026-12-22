@@ -29,7 +29,7 @@
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
 
   // Font sizes, from the largest
-  --font-size-name: min(15.9vw, 34svh);
+  --font-size-name: min(15.9vw, 34svh, 9.5rem);
   --font-size-name-stacked: 23vw;
   --font-size-title: clamp(2.75rem, 7.3vw, 6.5625rem);
   --font-size-project: clamp(2.5rem, 4.1vw, 3.6875rem);
@@ -67,8 +67,8 @@
   --width-flow-narrow: 22rem;
 
   // The logo has room around it to turn without being cut
-  --width-hero-logo: clamp(17rem, 36vw, 36rem);
-  --height-hero-logo: min(100%, clamp(13rem, 26vw, 26rem));
+  --width-hero-logo: clamp(17rem, 36vw, 18rem);
+  --height-hero-logo: min(100%, 13rem);
   --position-hero-photo: 50% 50%;
 
   // The 3D objects between the texts, with the same room around them
