@@ -74,14 +74,14 @@ export const SIDE_PROJECTS: SideProject[] = [
   {
     name: 'Designo',
     shape: 'nib',
-    text: 'A self-hosted design tool for people and their agents. This page was designed in it.',
+    text: 'A design tool for people and their agents, with its own MCP server. Host it, or let an agent start it locally. This page was designed in it.',
     linkLabel: 'See Designo',
     url: 'https://github.com/cnotv/designo'
   },
   {
     name: 'Rhythm game',
     shape: 'note',
-    text: 'A multiplayer game in the browser, played peer to peer with no sign-up.',
+    text: 'A multiplayer game in the browser, with no sign-up. Play it with any controller, or with a real instrument.',
     linkLabel: 'Play it',
     url: 'https://games.cnotv.xyz/games/RhythmGame'
   }
