@@ -85,6 +85,13 @@ export const SIDE_PROJECTS: SideProject[] = [
   }
 ]
 
+/** Pixels across which the current bends once, and how many lines cross that height. */
+export const FLOW_SCALE = 620
+export const FLOW_LINES = 14
+/** Pixels over which the lines appear below the hero, so the photo has no hard seam. */
+export const FLOW_FADE = 360
+export const FLOW_MAX_PIXEL_RATIO = 1.5
+
 export const LOGO_MODEL = '/cnotv.glb'
 /** The garden photo wrapped into a sphere and softened, baked by `scripts/bake-reflection.mjs`. */
 export const LOGO_REFLECTION = '/hero/garden-reflection.webp'
@@ -93,6 +100,9 @@ export const LOGO_REFLECTION = '/hero/garden-reflection.webp'
  * of its surroundings and reads as a hole in the page. The faces and their edges stay as cut.
  */
 export const LOGO_BEND = 1.1
+/** How much of the garden shows on the metal: 0 is plain steel, 1 a perfect mirror. */
+export const LOGO_REFLECTIVITY = 0.5
+export const LOGO_STEEL_COLOR = 0x8b968e
 export const LOGO_BRIGHTNESS = { light: 1.6, dark: 1.2 }
 export const LOGO_MAX_PIXEL_RATIO = 2
 

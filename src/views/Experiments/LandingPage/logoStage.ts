@@ -6,7 +6,9 @@ import {
   LOGO_CAMERA,
   LOGO_MAX_PIXEL_RATIO,
   LOGO_MODEL,
-  LOGO_REFLECTION
+  LOGO_REFLECTION,
+  LOGO_REFLECTIVITY,
+  LOGO_STEEL_COLOR
 } from './config'
 import type { LogoStage, LogoTurn } from './types'
 
@@ -44,13 +46,19 @@ void main() {
 const FRAGMENT_SHADER = `
 #include <common>
 uniform sampler2D surroundings;
+uniform vec3 steel;
+uniform float reflectivity;
 uniform float brightness;
 varying vec3 vNormalLeaning;
 varying vec3 vFromCamera;
 
 void main() {
-  vec3 mirrored = reflect(normalize(vFromCamera), normalize(vNormalLeaning));
-  gl_FragColor = vec4(texture2D(surroundings, equirectUv(mirrored)).rgb * brightness, 1.0);
+  vec3 facing = normalize(vNormalLeaning);
+  vec3 mirrored = reflect(normalize(vFromCamera), facing);
+  vec3 garden = texture2D(surroundings, equirectUv(mirrored)).rgb;
+  // Light from above and a little to the left keeps the cut edges readable without the mirror
+  float light = 0.3 + 1.1 * max(0.0, dot(facing, normalize(vec3(-0.35, 0.9, 0.3))));
+  gl_FragColor = vec4(mix(steel * light, garden, reflectivity) * brightness, 1.0);
   #include <colorspace_fragment>
 }`
 
@@ -64,14 +72,15 @@ const loadReflection = async (): Promise<THREE.Texture> => {
   return reflection
 }
 
-// A perfect mirror needs no lights, so this reads the softened garden directly: the full metal
-// material looks the same here and blocks a phone for seconds while it compiles.
+// Steel that mirrors the softened garden a little. Three.js's full metal material blocks a phone for seconds while it compiles.
 const createChrome = (surroundings: THREE.Texture): THREE.ShaderMaterial =>
   new THREE.ShaderMaterial({
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
     uniforms: {
       surroundings: { value: surroundings },
+      steel: { value: new THREE.Color(LOGO_STEEL_COLOR) },
+      reflectivity: { value: LOGO_REFLECTIVITY },
       bend: { value: LOGO_BEND },
       brightness: { value: LOGO_BRIGHTNESS.light }
     }

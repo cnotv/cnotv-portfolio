@@ -26,14 +26,19 @@ const pageLoaded = (): Promise<unknown> =>
     ? Promise.resolve()
     : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
 
-// Three.js is most of the page's weight and only draws the logo, so the text and the photo go first.
+// Three.js is most of the page's weight and only draws decoration, so the text and the photo go first.
 const ChromeLogo = defineAsyncComponent(async () => {
   await pageLoaded()
   return import('./ChromeLogo.vue')
 })
+const FlowBackdrop = defineAsyncComponent(async () => {
+  await pageLoaded()
+  return import('./FlowBackdrop.vue')
+})
 </script>
 
 <template>
+  <FlowBackdrop />
   <header class="hero">
     <picture>
       <source media="(orientation: portrait) and (width < 760px)" :srcset="HERO_PHOTO.portrait" />

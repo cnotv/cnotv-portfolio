@@ -8,6 +8,7 @@
   --color-foreground: #16211a;
   --color-muted-foreground: #56625a;
   --color-border: #d5dcd4;
+  --color-flow: #e2e9e0;
 
   // Text over the hero photo, and the shade that keeps it readable
   --color-hero-foreground: #fff;
@@ -81,6 +82,7 @@
     --color-foreground: #edf1e9;
     --color-muted-foreground: #a5b2a7;
     --color-border: #2d3a31;
+    --color-flow: #223027;
     --color-hero-foreground: #edf1e9;
     --gradient-hero-shade:
       linear-gradient(to bottom, transparent 40%, rgb(16 24 19 / 50%) 70%, rgb(16 24 19)),

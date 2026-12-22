@@ -9,7 +9,7 @@ import { Buffer } from 'node:buffer'
 import sharp from 'sharp'
 
 /** How blurred the reflection is, in pixels of a photo that spans half the way around. */
-const SOFTNESS = 6
+const SOFTNESS = 10
 
 const range = (length) => Array.from({ length }, (_, index) => index)
 const clamp = (value) => Math.min(1, Math.max(0, value))
