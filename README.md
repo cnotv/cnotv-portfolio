@@ -1,8 +1,7 @@
 # cnotv portfolio
 
-The portfolio site at [cnotv.xyz](https://cnotv.xyz): a Vue 3 page with a Three.js hero and
-skills city, built on [`@webgamekit/threejs`](https://www.npmjs.com/package/@webgamekit/threejs)
-and [`@webgamekit/animation`](https://www.npmjs.com/package/@webgamekit/animation).
+The portfolio site at [cnotv.xyz](https://cnotv.xyz): a Vue 3
+page about how I work, with the logo drawn in Three.js over a garden photo.
 
 [![Performance](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cnotv/cnotv-portfolio/badges/badges/lighthouse-performance.json)](https://cnotv.xyz/)
 [![Accessibility](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cnotv/cnotv-portfolio/badges/badges/lighthouse-accessibility.json)](https://cnotv.xyz/)

@@ -1,9 +1,8 @@
 # cnotv portfolio
 
-The portfolio site served at cnotv.xyz: one Vue 3 page with a Three.js hero and skills city,
-in `src/views/Experiments/LandingPage/`. It was cut out of
-[cnotv/generative-art](https://github.com/cnotv/generative-art) and uses its
-`@webgamekit/animation` and `@webgamekit/threejs` packages from npm.
+The portfolio site served at cnotv.xyz: one Vue 3 page about how I work, with the
+logo drawn in Three.js over a garden photo, in `src/views/Experiments/LandingPage/`. It was cut out
+of [cnotv/generative-art](https://github.com/cnotv/generative-art).
 
 This file holds the rules that apply to every change. Rules for one area load from
 `.claude/rules/`, procedures from agent-base's `workflow` plugin and `.claude/skills/` — all

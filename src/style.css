@@ -1,47 +1,43 @@
+/* Georgia stretched to the display face's measure, so the page does not jump when it arrives. */
+@font-face {
+  font-family: 'Libre Caslon Fallback';
+  src: local('Georgia');
+  size-adjust: 84%;
+}
+
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color-scheme: light dark;
+  font-family: var(--font-sans);
+  font-size: 100%;
+  line-height: var(--line-height-body);
   color: var(--color-foreground);
   background-color: var(--color-background);
   font-synthesis: none;
   text-rendering: optimizelegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  --touch-color-background-light: rgb(255, 255, 255, 0.3);
-  --touch-color-background-dark: rgb(0, 0, 0, 0.3);
-  --touch-skin-neon-color: rgb(0, 229, 255, 0.85);
-  --touch-skin-neon-glow: rgb(0, 229, 255, 0.55);
-  --touch-skin-minimal-color: rgb(0, 0, 0, 0.3);
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-
-a:hover {
-  color: #535bf2;
 }
 
 body {
   margin: 0;
+  font-size: var(--font-size-body);
 }
 
-html,
-body {
-  overflow: hidden;
-  max-height: 100vh;
+a {
+  text-decoration: none;
 }
 
-/* The bar is hidden by default, so the space it reserves is too. */
-:root:not(.top-nav-visible) {
-  --nav-height: 0px;
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
-.pt-nav {
-  padding-top: var(--nav-height);
+a:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 0.25em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

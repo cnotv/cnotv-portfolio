@@ -17,12 +17,7 @@ export default mergeConfig(
         'rules/**',
         '.claude/worktrees/**'
       ],
-      root: fileURLToPath(new URL('./', import.meta.url)),
-      server: {
-        deps: {
-          inline: ['@dimforge/rapier3d-compat']
-        }
-      }
+      root: fileURLToPath(new URL('./', import.meta.url))
     }
   })
 )

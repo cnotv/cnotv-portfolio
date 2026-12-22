@@ -1,10 +1,9 @@
-import './style.css'
+import '@fontsource/libre-caslon-display'
+import '@fontsource-variable/instrument-sans'
 import './assets/styles/_variables.scss'
-import './assets/styles/utilities.scss'
-import './assets/styles/vendor.scss'
+import './style.css'
 
 import { createApp } from 'vue'
-import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import * as Sentry from '@sentry/vue'
@@ -30,7 +29,6 @@ loadUmami({
   domains: 'cnotv.xyz'
 })
 
-app.use(createPinia())
 app.use(router)
 
 app.mount('#app')
