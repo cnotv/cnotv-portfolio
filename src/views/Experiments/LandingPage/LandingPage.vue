@@ -2,8 +2,10 @@
 import { defineAsyncComponent } from 'vue'
 import AiFlow from './AiFlow.vue'
 import CiFlow from './CiFlow.vue'
+import StageObject from './StageObject.vue'
 import StepList from './StepList.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
+import { pageLoaded } from '@/utils/pageLoaded'
 import {
   AI_LEAD,
   AI_STEPS,
@@ -21,16 +23,7 @@ import {
   SIDE_TITLE
 } from './config'
 
-const pageLoaded = (): Promise<unknown> =>
-  document.readyState === 'complete'
-    ? Promise.resolve()
-    : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
-
 // Three.js is most of the page's weight and only draws decoration, so the text and the photo go first.
-const SiteLogo = defineAsyncComponent(async () => {
-  await pageLoaded()
-  return import('./SiteLogo.vue')
-})
 const FlowBackdrop = defineAsyncComponent(async () => {
   await pageLoaded()
   return import('./FlowBackdrop.vue')
@@ -53,9 +46,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         fetchpriority="high"
       />
     </picture>
-    <div class="hero__logo">
-      <SiteLogo />
-    </div>
+    <StageObject class="hero__logo" shape="logo" />
     <h1 class="hero__name">
       <span v-for="(part, index) in OWNER_NAME" :key="part">{{ index ? ' ' : '' }}{{ part }}</span>
     </h1>
@@ -70,7 +61,10 @@ const FlowBackdrop = defineAsyncComponent(async () => {
       <h2 id="ci-title" class="work__title">{{ CI_TITLE }}</h2>
       <CiFlow />
       <div class="work__split">
-        <p class="work__lead">{{ CI_LEAD }}</p>
+        <div class="work__intro">
+          <p class="work__lead">{{ CI_LEAD }}</p>
+          <StageObject class="work__object" shape="containers" />
+        </div>
         <StepList :steps="CI_STEPS" :columns="2" />
       </div>
     </section>
@@ -79,25 +73,32 @@ const FlowBackdrop = defineAsyncComponent(async () => {
       <h2 id="ai-title" class="work__title">
         <span v-for="line in AI_TITLE" :key="line" class="work__title-line">{{ line }} </span>
       </h2>
-      <p class="work__lead work__lead--wide">{{ AI_LEAD }}</p>
+      <div class="work__beside work__beside--lead">
+        <p class="work__lead work__lead--wide">{{ AI_LEAD }}</p>
+        <StageObject class="work__object" shape="pullRequest" />
+      </div>
       <AiFlow />
       <StepList :steps="AI_STEPS" :columns="4" />
     </section>
 
     <section class="work__section" aria-labelledby="quality-title">
       <h2 id="quality-title" class="work__title">{{ QUALITY_TITLE }}</h2>
-      <dl class="checks">
-        <div v-for="{ name, text } in QUALITY_CHECKS" :key="name" class="checks__row">
-          <dt class="checks__name">{{ name }}</dt>
-          <dd class="checks__text">{{ text }}</dd>
-        </div>
-      </dl>
+      <div class="work__beside">
+        <dl class="checks">
+          <div v-for="{ name, text } in QUALITY_CHECKS" :key="name" class="checks__row">
+            <dt class="checks__name">{{ name }}</dt>
+            <dd class="checks__text">{{ text }}</dd>
+          </div>
+        </dl>
+        <StageObject class="work__object" shape="beetle" />
+      </div>
     </section>
 
     <section class="work__section" aria-labelledby="side-title">
       <h2 id="side-title" class="work__title">{{ SIDE_TITLE }}</h2>
       <ul class="projects">
-        <li v-for="{ name, text, linkLabel, url } in SIDE_PROJECTS" :key="name">
+        <li v-for="{ name, text, shape, linkLabel, url } in SIDE_PROJECTS" :key="name">
+          <StageObject class="projects__object" :shape="shape" />
           <h3 class="projects__name">{{ name }}</h3>
           <p class="projects__text">{{ text }}</p>
           <a class="projects__link" :href="url">{{ linkLabel }} ↗</a>
@@ -144,7 +145,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 }
 
 .hero__logo {
-  position: relative;
   grid-area: logo;
   place-self: start center;
   width: var(--width-hero-logo);
@@ -216,6 +216,29 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 
 .work__lead--wide {
   max-width: var(--width-lead-wide);
+}
+
+.work__intro {
+  display: grid;
+  gap: var(--spacing-12);
+  align-content: start;
+}
+
+.work__object {
+  width: 100%;
+  max-width: var(--width-object);
+  height: var(--height-object);
+}
+
+.work__beside {
+  display: grid;
+  grid-template-columns: 1fr var(--width-object);
+  gap: var(--spacing-block);
+  align-items: center;
+}
+
+.work__beside--lead {
+  align-items: start;
   margin-top: calc(var(--spacing-12) - var(--spacing-block));
 }
 
@@ -255,6 +278,13 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   list-style: none;
 }
 
+.projects__object {
+  width: 100%;
+  max-width: var(--width-object-small);
+  height: var(--height-object-small);
+  margin-bottom: var(--spacing-6);
+}
+
 .projects__name {
   margin: 0;
   font-family: var(--font-display);
@@ -275,6 +305,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 }
 
 @media (width < 900px) {
+  .work__beside,
   .work__split,
   .projects {
     grid-template-columns: 1fr;

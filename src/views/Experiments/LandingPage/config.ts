@@ -1,4 +1,4 @@
-import type { SideProject, WorkStep } from './types'
+import type { ObjectLook, ObjectShape, SideProject, WorkStep } from './types'
 
 export const OWNER_NAME = ['Giuseppe', 'Leo']
 export const OWNER_ROLE = 'Senior Web Developer'
@@ -73,12 +73,14 @@ export const SIDE_TITLE = 'Side projects'
 export const SIDE_PROJECTS: SideProject[] = [
   {
     name: 'Designo',
+    shape: 'nib',
     text: 'A self-hosted design tool for people and their agents. This page was designed in it.',
     linkLabel: 'See Designo',
     url: 'https://github.com/cnotv/designo'
   },
   {
     name: 'Rhythm game',
+    shape: 'note',
     text: 'A multiplayer game in the browser, played peer to peer with no sign-up.',
     linkLabel: 'Play it',
     url: 'https://games.cnotv.xyz/games/RhythmGame'
@@ -100,19 +102,25 @@ export const FLOW_COLORS = [
 export const FLOW_MAX_PIXEL_RATIO = 1.5
 
 export const LOGO_MODEL = '/cnotv.glb'
-/** How grey the marble's veins are: 0 is plain white stone, 1 fully grey veins. */
-export const LOGO_VEINS = 0.45
-export const LOGO_BRIGHTNESS = { light: 1, dark: 0.86 }
-export const LOGO_MAX_PIXEL_RATIO = 2
+/** The sphere each object fits in and the angle it rests at. */
+export const OBJECT_LOOKS: Record<ObjectShape, ObjectLook> = {
+  logo: { radius: 0.58, rest: { yaw: -0.12, pitch: 0.17 } },
+  containers: { radius: 0.5, rest: { yaw: -0.6, pitch: 0.4 } },
+  pullRequest: { radius: 0.46, rest: { yaw: -0.45, pitch: 0.12 } },
+  beetle: { radius: 0.5, rest: { yaw: 0.35, pitch: -0.55 } },
+  nib: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } },
+  note: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } }
+}
+export const OBJECT_BRIGHTNESS = { light: 1, dark: 0.86 }
+export const OBJECT_MAX_PIXEL_RATIO = 2
 
-export const LOGO_REST = { yaw: -0.12, pitch: 0.17 }
-export const LOGO_TURN_RANGE = { yaw: 0.4, pitch: 0.2 }
-/** How far the logo turns sideways over one screen of scrolling, in radians. */
-export const LOGO_SCROLL_YAW = 1.4
-export const LOGO_SWAY = { yaw: 0.1, speed: 0.5 }
-/** How quickly the logo catches up with the pointer; higher is snappier. */
-export const LOGO_DAMPING = 3
-/** Seconds: a longer pause between frames counts as this much, so the logo never jumps. */
-export const LOGO_LONGEST_STEP = 0.1
+export const OBJECT_TURN_RANGE = { yaw: 0.4, pitch: 0.2 }
+/** How far an object turns sideways over one screen of scrolling, in radians. */
+export const OBJECT_SCROLL_YAW = 1.4
+export const OBJECT_SWAY = { yaw: 0.1, speed: 0.5 }
+/** How quickly an object catches up with the pointer; higher is snappier. */
+export const OBJECT_DAMPING = 3
+/** Seconds: a longer pause between frames counts as this much, so nothing jumps. */
+export const OBJECT_LONGEST_STEP = 0.1
 
-export const LOGO_CAMERA = { fieldOfView: 17, near: 0.1, far: 20, distance: 3.2 }
+export const OBJECT_CAMERA = { fieldOfView: 17, near: 0.1, far: 20, distance: 3.2 }

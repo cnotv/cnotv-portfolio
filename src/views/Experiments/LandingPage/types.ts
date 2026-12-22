@@ -1,5 +1,3 @@
-import type * as THREE from 'three'
-
 /** One step of a workflow: its name and what happens in it. */
 export interface WorkStep {
   name: string
@@ -8,6 +6,7 @@ export interface WorkStep {
 
 /** A side project, with the link to it. */
 export interface SideProject extends WorkStep {
+  shape: BuiltShape
   linkLabel: string
   url: string
 }
@@ -18,18 +17,31 @@ export interface PointerPosition {
   y: number
 }
 
-/** How far the logo is turned sideways and tipped, in radians. */
-export interface LogoTurn {
+/** How far an object is turned sideways and tipped, in radians. */
+export interface ObjectTurn {
   yaw: number
   pitch: number
 }
 
-/** The logo's scene, ready to draw into its canvas. */
-export interface LogoStage {
-  renderer: THREE.WebGLRenderer
-  scene: THREE.Scene
-  camera: THREE.PerspectiveCamera
-  logo: THREE.Mesh
-  marble: THREE.ShaderMaterial
+/** The objects that are generated in code. */
+export type BuiltShape = 'containers' | 'pullRequest' | 'beetle' | 'nib' | 'note'
+
+/** Every object the page can show. */
+export type ObjectShape = 'logo' | BuiltShape
+
+/** How an object is shown. */
+export interface ObjectLook {
+  radius: number
+  rest: ObjectTurn
+}
+
+/** An object's scene, ready to draw into its canvas. */
+export interface ObjectStage {
+  /** Fits the drawing to the canvas's size on the page, in pixels. */
+  resize: (width: number, height: number) => void
+  /** Lights the object for the dark or the light page. */
+  setDark: (isDark: boolean) => void
+  /** Turns the object part of the way, from 0 to 1, to where it should face, and draws it. */
+  draw: (turn: ObjectTurn, share: number) => void
   dispose: () => void
 }

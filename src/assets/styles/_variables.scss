@@ -72,13 +72,19 @@
   --height-hero-logo: min(100%, clamp(13rem, 26vw, 26rem));
   --position-hero-photo: 50% 50%;
 
+  // The 3D objects between the texts, with the same room around them
+  --width-object: clamp(16rem, 28vw, 25rem);
+  --height-object: clamp(14rem, 24vw, 21rem);
+  --width-object-small: 16rem;
+  --height-object-small: 14rem;
+
   // Lines
   --border-line: 1px solid var(--color-border);
   --stroke-flow: 1.5;
   --stroke-flow-fine: 1;
 
   // Motion
-  --transition-logo: 0.8s ease-out;
+  --transition-object: 0.8s ease-out;
 }
 
 @media (prefers-color-scheme: dark) {
