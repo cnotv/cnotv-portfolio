@@ -51,12 +51,4 @@ describe('LandingPage', () => {
     expect(labels).toHaveLength(4)
     labels.forEach((label) => expect(label).toMatch(/pull request/i))
   })
-
-  it('links the legal notice and the privacy page', () => {
-    // Act
-    const paths = [...host.querySelectorAll('footer a')].map((link) => link.getAttribute('href'))
-
-    // Assert
-    expect(paths).toEqual(expect.arrayContaining(['/legal-notice', '/privacy']))
-  })
 })

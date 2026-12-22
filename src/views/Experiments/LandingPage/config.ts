@@ -79,7 +79,7 @@ export const REACH_STEPS: WorkStep[] = [
   },
   {
     name: 'SEO',
-    text: 'Every page has its own title and description, and links look good when shared. Structured data and a sitemap tell search engines what it is about.'
+    text: 'A clear title and description, and a link that looks good when shared. Structured data and a sitemap tell search engines what the page is about.'
   },
   {
     name: 'Accessibility',

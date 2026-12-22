@@ -94,7 +94,7 @@ next person here goes in the matching `.claude/rules/` file. A PR body links to 
 ## Project facts
 
 - **Dev server:** `pnpm dev --port 5317 --strictPort`, served at `http://localhost:5317`
-- **Routes:** `/`, `/legal-notice` and `/privacy`; every other path redirects to `/`
+- **Routes:** `/` only; every other path redirects there
 - **Checks:** `pnpm lint`, `pnpm lint:css`, `pnpm test:unit`, `pnpm build`; **Security:** `pnpm audit --prod`, no threat model
 - **Dead code:** `npx knip` (entry points in `knip.json`)
 - **Deploy:** a push to `main` builds `ghcr.io/cnotv/cnotv-portfolio` and runs it on the Hetzner host, port 3002
