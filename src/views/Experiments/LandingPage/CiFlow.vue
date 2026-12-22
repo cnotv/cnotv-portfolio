@@ -1,18 +1,19 @@
 <script setup lang="ts">
 const DESCRIPTION =
-  'A pull request runs linters, tests, a container image build, a preview deployment, and images and videos side by side. Then it is merged, the image is built and the site is deployed.'
+  'A pull request runs linters, tests, Lighthouse, a container image build, a preview deployment, and images and videos side by side. Then it is merged, the image is built and the site is deployed.'
 
 // Where each check's line picks up again after its name, in the wide drawing.
 const CHECKS = [
-  { name: 'Linters', wideY: 24, resumeX: 400, narrowY: 72 },
-  { name: 'Tests', wideY: 72, resumeX: 386, narrowY: 108 },
-  { name: 'Container image', wideY: 120, resumeX: 480, narrowY: 144 },
-  { name: 'Preview', wideY: 168, resumeX: 408, narrowY: 180 },
-  { name: 'Images and videos', wideY: 216, resumeX: 495, narrowY: 216 }
+  { name: 'Linters', wideY: 20, resumeX: 400, narrowY: 72 },
+  { name: 'Tests', wideY: 60, resumeX: 386, narrowY: 108 },
+  { name: 'Lighthouse', wideY: 100, resumeX: 436, narrowY: 144 },
+  { name: 'Container image', wideY: 140, resumeX: 480, narrowY: 180 },
+  { name: 'Preview', wideY: 180, resumeX: 408, narrowY: 216 },
+  { name: 'Images and videos', wideY: 220, resumeX: 495, narrowY: 252 }
 ]
 const STAGES = [
-  { name: 'Merge', wideX: 712, narrowY: 268 },
-  { name: 'Image', wideX: 904, narrowY: 320 }
+  { name: 'Merge', wideX: 712, narrowY: 304 },
+  { name: 'Image', wideX: 904, narrowY: 356 }
 ]
 </script>
 
@@ -36,8 +37,8 @@ const STAGES = [
     <text class="flow__stage flow__stage--end" x="1200" y="164">Deploy</text>
   </svg>
 
-  <svg class="flow flow--narrow" viewBox="0 0 335 392" role="img" :aria-label="DESCRIPTION">
-    <path class="flow__line" d="M7,26 V262 M7,274 V314 M7,326 V366" />
+  <svg class="flow flow--narrow" viewBox="0 0 335 428" role="img" :aria-label="DESCRIPTION">
+    <path class="flow__line" d="M7,26 V298 M7,310 V350 M7,362 V402" />
     <circle class="flow__line" cx="7" cy="20" r="6" />
     <text class="flow__stage" x="32" y="20">Pull request</text>
     <g v-for="{ name, narrowY } in CHECKS" :key="name">
@@ -48,8 +49,8 @@ const STAGES = [
       <circle class="flow__line" cx="7" :cy="narrowY" r="6" />
       <text class="flow__stage" x="32" :y="narrowY">{{ name }}</text>
     </g>
-    <circle class="flow__end" cx="7" cy="372" r="6" />
-    <text class="flow__stage" x="32" y="372">Deploy</text>
+    <circle class="flow__end" cx="7" cy="408" r="6" />
+    <text class="flow__stage" x="32" y="408">Deploy</text>
   </svg>
 </template>
 

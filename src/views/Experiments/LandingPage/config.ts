@@ -19,7 +19,7 @@ export const CI_LEAD =
 export const CI_STEPS: WorkStep[] = [
   {
     name: 'Checks',
-    text: 'GitHub Actions runs every check on the pull request. The container image is built too, without being pushed, so a broken image fails here rather than at deploy.'
+    text: 'GitHub Actions runs every check on the pull request, and Lighthouse scores its performance, SEO and accessibility. The container image is built too, without being pushed, so a broken image fails here rather than at deploy.'
   },
   {
     name: 'Merge',
