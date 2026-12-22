@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const DESCRIPTION =
-  'An issue starts Claude Code, which writes the tests and the code, verifies them and opens a pull request. When a check fails it fixes the code and checks again. The agent-base skills start, start-issue, ui, verify, finish-change and open-pr guide each step.'
+  'An issue starts Claude Code, which writes the tests and the code, verifies them and opens a pull request. When a check fails, it fixes the code and repeats the checks. The agent-base skills start, start-issue, ui, verify, finish-change and open-pr guide each step.'
 
 const WIDE_SKILLS = [
   { names: ['start', 'start-issue'], x: 326 },
@@ -12,8 +12,8 @@ const WIDE_STOPS = [6, 314, 622, 930]
 const NARROW_STOPS = [
   { name: 'Issue', skills: '', y: 110 },
   { name: 'Claude Code', skills: 'start, start-issue', y: 160 },
-  { name: 'Tests, then code', skills: 'ui', y: 246 },
-  { name: 'Verify', skills: 'verify, finish-change', y: 354 }
+  { name: 'Test-driven code', skills: 'ui', y: 246 },
+  { name: 'Verification', skills: 'verify, finish-change', y: 354 }
 ]
 </script>
 
@@ -41,7 +41,7 @@ const NARROW_STOPS = [
       d="M12,170 H308 M320,170 H616 M628,170 H924 M936,170 H1020 M1014,165 L1020,170 L1014,175 M930,176 V202 C930,209 925,214 918,214 H634 C627,214 622,209 622,202 V181 M617,187 L622,181 L627,187"
     />
     <circle v-for="x in WIDE_STOPS" :key="x" class="flow__line" :cx="x" cy="170" r="6" />
-    <text class="flow__detail" x="646" y="195">fix, then check again</text>
+    <text class="flow__detail" x="646" y="195">fix and repeat checks</text>
     <text class="flow__stage flow__stage--end" x="1200" y="170">Pull request</text>
   </svg>
 
@@ -57,7 +57,7 @@ const NARROW_STOPS = [
       <text class="flow__stage" x="66" :y="y">{{ name }}</text>
       <text v-if="skills" class="flow__detail" x="66" :y="y + 32">{{ skills }}</text>
     </g>
-    <text class="flow__detail" x="66" y="310">↑ fix, then check again</text>
+    <text class="flow__detail" x="66" y="310">↑ fix and repeat checks</text>
     <circle class="flow__end" cx="37" cy="440" r="6" />
     <text class="flow__stage" x="66" y="440">Pull request</text>
     <text class="flow__detail" x="66" y="472">open-pr</text>

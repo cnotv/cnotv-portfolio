@@ -13,77 +13,77 @@ export const HERO_PHOTO = {
   alt: 'The terraced gardens of Sanssouci in Potsdam in evening light, with a pond in front.'
 }
 
-export const CI_TITLE = 'Merged means deployed'
+export const CI_TITLE = 'Continuous delivery'
 export const CI_LEAD =
-  'I work with Kubernetes, Docker and Helm every day. I keep my CI slim and fast, with a deployment, images and videos as proof in every pull request.'
+  'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence.'
 export const CI_STEPS: WorkStep[] = [
   {
     name: 'Checks',
-    text: 'GitHub Actions runs every check on the pull request, and Lighthouse scores its performance, SEO and accessibility. The container image is built too, without being pushed, so a broken image fails here rather than at deploy.'
+    text: 'GitHub Actions validates every pull request, and Lighthouse scores performance, SEO and accessibility. The container image is also built, without being published, so that build failures surface before deployment.'
   },
   {
     name: 'Merge',
-    text: 'Main only takes changes that are rebased on it and green. Merging is what sends a change on to the server.'
+    text: 'The main branch accepts only changes that are up to date and have passed every check. Each merge triggers a deployment.'
   },
   {
     name: 'Image',
-    text: 'The tests run again, then the site is built inside a container image and its source maps go to Sentry. Build secrets are mounted for that one step and never stored in the image.'
+    text: 'The tests run again before the site is built into a container image and its source maps are uploaded to Sentry. Build secrets are mounted for that step only and never stored in the image.'
   },
   {
     name: 'Deploy',
-    text: 'The workflow reaches the server over SSH, pulls the new image and recreates the container, so the page you are reading is served from it. Lighthouse then scores the live page.'
+    text: 'The workflow connects to the server over SSH, pulls the new image and recreates the container. Lighthouse then audits the live page.'
   }
 ]
 
-export const AI_TITLE = ['An issue goes in,', 'a pull request comes out']
+export const AI_TITLE = 'AI-assisted development'
 export const AI_LEAD =
-  'Every repository runs on agent-base, my own set of rules and skills, so a short request is enough to start.'
+  'Every repository builds on agent-base, my own set of rules and skills, which lets an agent deliver consistent results from a short brief.'
 export const AI_STEPS: WorkStep[] = [
   {
     name: 'Issue',
-    text: 'Every change starts as an issue that says what and why: a request of mine, or a bug Sentry filed.'
+    text: 'Every change starts with an issue that defines its purpose and scope, whether it is a planned request or an error reported by Sentry.'
   },
   {
     name: 'Claude Code',
-    text: 'An issue that mentions @claude, or a request in a session, starts the agent. It reads the repository rules first, then cuts a fresh branch named after the issue.'
+    text: 'The agent starts from an issue that mentions @claude or from a direct request. It reads the repository rules, then creates a dedicated branch for the issue.'
   },
   {
-    name: 'Tests, then code',
-    text: 'The tests that describe the change come first, then the code that makes them pass. Lint rules keep it typed, functional and documented.'
+    name: 'Test-driven code',
+    text: 'Tests that describe the change are written first, followed by the code that satisfies them. Lint rules enforce typed, functional and documented code.'
   },
   {
-    name: 'Verify',
-    text: 'Before calling it done, the agent runs the same checks as CI, measures frame rate and draw calls, and looks at the page in a headless browser.'
+    name: 'Verification',
+    text: 'Before completion, the agent runs the same checks as CI, measures frame rate and draw calls, and reviews the page in a headless browser.'
   }
 ]
 
-export const QUALITY_TITLE = 'Five chances to catch a bug'
+export const QUALITY_TITLE = 'Quality assurance'
 export const QUALITY_CHECKS: WorkStep[] = [
-  { name: 'Linters', text: 'ESLint, Stylelint, Prettier and TypeScript, on every commit' },
+  { name: 'Static analysis', text: 'ESLint, Stylelint, Prettier and TypeScript, on every commit' },
   { name: 'Unit tests', text: 'Vitest and Jest' },
   { name: 'End to end tests', text: 'Playwright and Cypress' },
   { name: 'Visual regression', text: 'Storybook' },
   {
-    name: 'Sentry',
-    text: 'Errors on this page reach Sentry with the release that shipped them, and the source maps turn them back into readable stack traces. A new error trips an alert rule that files a bug issue for Claude.'
+    name: 'Error monitoring',
+    text: 'Sentry links each production error to the release that introduced it, with readable stack traces from the source maps. New errors trigger an alert that opens an issue for the agent to resolve.'
   }
 ]
 
-export const REACH_TITLE = ['Fast to load, easy to find,', 'open to everyone']
+export const REACH_TITLE = ['Performance, SEO', 'and accessibility']
 export const REACH_LEAD =
-  'I build performance, SEO and accessibility in from the start, and Lighthouse scores all three on every pull request.'
+  'All three are considered from the start of a project and measured with Lighthouse on every pull request.'
 export const REACH_STEPS: WorkStep[] = [
   {
     name: 'Performance',
-    text: 'Text and photo come first, and the 3D loads after them. Images fit the screen they are shown on, and a size budget stops a pull request that grows too heavy.'
+    text: 'Text and images are prioritised, and 3D content loads afterwards. Images are sized for each screen, and a size budget prevents changes that would make the page too heavy.'
   },
   {
     name: 'SEO',
-    text: 'A clear title and description, and a link that looks good when shared. Structured data and a sitemap tell search engines what the page is about.'
+    text: 'Descriptive metadata and share previews present the page clearly, while structured data and a sitemap help search engines interpret its content.'
   },
   {
     name: 'Accessibility',
-    text: 'Diagrams are described in words for screen readers, colours follow your light or dark setting, and everything stands still when you ask for less motion.'
+    text: 'Diagrams include text descriptions for screen readers, colours follow the system theme, and animations respect the reduced motion setting.'
   }
 ]
 
@@ -92,15 +92,15 @@ export const SIDE_PROJECTS: SideProject[] = [
   {
     name: 'Designo',
     shape: 'nib',
-    text: 'A design tool for people and their agents, with its own MCP server. Host it, or let an agent start it locally. This page was designed in it.',
-    linkLabel: 'See Designo',
+    text: 'A design tool for people and AI agents, with an integrated MCP server. It can be hosted, or started locally by an agent. This page was designed with it.',
+    linkLabel: 'View Designo',
     url: 'https://github.com/cnotv/designo'
   },
   {
     name: 'Rhythm game',
     shape: 'note',
-    text: 'A multiplayer game in the browser, with no sign-up. Play it with any controller, or with a real instrument.',
-    linkLabel: 'Play it',
+    text: 'A multiplayer game that runs in the browser without registration. It supports any controller, as well as real instruments.',
+    linkLabel: 'Play the game',
     url: 'https://games.cnotv.xyz/games/RhythmGame'
   }
 ]

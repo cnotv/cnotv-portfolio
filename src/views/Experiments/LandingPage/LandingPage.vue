@@ -73,9 +73,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
     </section>
 
     <section class="work__section" aria-labelledby="ai-title">
-      <h2 id="ai-title" class="work__title">
-        <span v-for="line in AI_TITLE" :key="line" class="work__title-line">{{ line }} </span>
-      </h2>
+      <h2 id="ai-title" class="work__title">{{ AI_TITLE }}</h2>
       <div class="work__beside work__beside--lead">
         <p class="work__lead work__lead--wide">{{ AI_LEAD }}</p>
         <StageObject class="work__object" shape="pullRequest" />
