@@ -30,6 +30,6 @@ export interface LogoStage {
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
   logo: THREE.Mesh
-  chrome: THREE.ShaderMaterial
+  marble: THREE.ShaderMaterial
   dispose: () => void
 }

@@ -17,7 +17,7 @@ uniform float pixelRatio;
 uniform float height;
 uniform float scale;
 uniform float lineCount;
-uniform vec3 color;
+uniform vec3 colors[COLOR_COUNT];
 
 float hash(vec2 point) {
   return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
@@ -53,8 +53,10 @@ void main() {
   float pace = 0.05 + hash(vec2(lane, 3.0)) * 0.05;
   float glide = smoothstep(0.35, 0.8, noise(vec2(point.x * 1.6 - seconds * pace, lane * 7.3)));
 
+  vec3 color = colors[int(hash(vec2(lane, 11.0)) * float(COLOR_COUNT))];
+
   float fade = smoothstep(startsAt, startsAt + fadeLength, onScreen.y + scroll);
-  gl_FragColor = vec4(color, line * mix(0.25, 1.0, glide) * fade);
+  gl_FragColor = vec4(color, line * mix(0.2, 0.85, glide) * fade);
   #include <colorspace_fragment>
   #include <premultiplied_alpha_fragment>
 }`

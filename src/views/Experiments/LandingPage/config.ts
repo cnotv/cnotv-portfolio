@@ -87,27 +87,28 @@ export const SIDE_PROJECTS: SideProject[] = [
 
 /** Pixels across which the current bends once, and how many lines cross that height. */
 export const FLOW_SCALE = 620
-export const FLOW_LINES = 14
+export const FLOW_LINES = 11
 /** Pixels over which the lines appear below the hero, so the photo has no hard seam. */
 export const FLOW_FADE = 360
+/** Style tokens the lines take turns with, all tints of colours in the garden photo. */
+export const FLOW_COLORS = [
+  '--color-flow-leaf',
+  '--color-flow-sky',
+  '--color-flow-lawn',
+  '--color-flow-stone'
+]
 export const FLOW_MAX_PIXEL_RATIO = 1.5
 
 export const LOGO_MODEL = '/cnotv.glb'
-/** The garden photo wrapped into a sphere and softened, baked by `scripts/bake-reflection.mjs`. */
-export const LOGO_REFLECTION = '/hero/garden-reflection.webp'
-/**
- * How far the reflection bends across each flat face. A perfectly flat mirror shows one small patch
- * of its surroundings and reads as a hole in the page. The faces and their edges stay as cut.
- */
-export const LOGO_BEND = 1.1
-/** How much of the garden shows on the metal: 0 is plain steel, 1 a perfect mirror. */
-export const LOGO_REFLECTIVITY = 0.5
-export const LOGO_STEEL_COLOR = 0x8b968e
-export const LOGO_BRIGHTNESS = { light: 1.6, dark: 1.2 }
+/** How grey the marble's veins are: 0 is plain white stone, 1 fully grey veins. */
+export const LOGO_VEINS = 0.45
+export const LOGO_BRIGHTNESS = { light: 1, dark: 0.86 }
 export const LOGO_MAX_PIXEL_RATIO = 2
 
 export const LOGO_REST = { yaw: -0.12, pitch: 0.17 }
 export const LOGO_TURN_RANGE = { yaw: 0.4, pitch: 0.2 }
+/** How far the logo turns sideways over one screen of scrolling, in radians. */
+export const LOGO_SCROLL_YAW = 1.4
 export const LOGO_SWAY = { yaw: 0.1, speed: 0.5 }
 /** How quickly the logo catches up with the pointer; higher is snappier. */
 export const LOGO_DAMPING = 3

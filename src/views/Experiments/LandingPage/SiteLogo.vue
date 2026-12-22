@@ -21,7 +21,7 @@ const drawFrame = (now: number): void => {
   lastFrameAt = now
   drawLogo(
     stage,
-    getLogoTurn(pointer, (now - startedAt) / 1000),
+    getLogoTurn(pointer, (now - startedAt) / 1000, window.scrollY / window.innerHeight),
     1 - Math.exp(-LOGO_DAMPING * elapsed)
   )
   frame = requestAnimationFrame(drawFrame)
@@ -103,14 +103,14 @@ onUnmounted(() => {
 <template>
   <canvas
     ref="canvas"
-    class="chrome-logo"
-    :class="{ 'chrome-logo--ready': isReady }"
+    class="site-logo"
+    :class="{ 'site-logo--ready': isReady }"
     aria-hidden="true"
   />
 </template>
 
 <style scoped>
-.chrome-logo {
+.site-logo {
   display: block;
   width: 100%;
   height: 100%;
@@ -118,7 +118,7 @@ onUnmounted(() => {
   transition: opacity var(--transition-logo);
 }
 
-.chrome-logo--ready {
+.site-logo--ready {
   opacity: 1;
 }
 </style>

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { FLOW_FRAGMENT_SHADER, FLOW_VERTEX_SHADER } from './flowBackdropShader'
-import { FLOW_FADE, FLOW_LINES, FLOW_MAX_PIXEL_RATIO, FLOW_SCALE } from './config'
+import { FLOW_COLORS, FLOW_FADE, FLOW_LINES, FLOW_MAX_PIXEL_RATIO, FLOW_SCALE } from './config'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -34,12 +34,13 @@ onMounted(() => {
     height: { value: 0 },
     scale: { value: FLOW_SCALE },
     lineCount: { value: FLOW_LINES },
-    color: { value: new THREE.Color() }
+    colors: { value: FLOW_COLORS.map(() => new THREE.Color()) }
   }
   const material = new THREE.ShaderMaterial({
     vertexShader: FLOW_VERTEX_SHADER,
     fragmentShader: FLOW_FRAGMENT_SHADER,
     uniforms,
+    defines: { COLOR_COUNT: FLOW_COLORS.length },
     transparent: true,
     premultipliedAlpha: true
   })
@@ -60,7 +61,10 @@ onMounted(() => {
     frame = requestAnimationFrame(animate)
   }
   const matchScheme = (): void => {
-    uniforms.color.value.setStyle(getComputedStyle(element).color)
+    const style = getComputedStyle(element)
+    FLOW_COLORS.forEach((token, index) =>
+      uniforms.colors.value[index].setStyle(style.getPropertyValue(token).trim())
+    )
     draw()
   }
   const resizeObserver = new ResizeObserver(() => {
@@ -104,7 +108,6 @@ onUnmounted(() => {
   z-index: -1;
   width: 100%;
   height: 100%;
-  color: var(--color-flow);
   pointer-events: none;
 }
 </style>

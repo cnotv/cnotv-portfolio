@@ -8,7 +8,12 @@
   --color-foreground: #16211a;
   --color-muted-foreground: #56625a;
   --color-border: #d5dcd4;
-  --color-flow: #e2e9e0;
+
+  // Tints of the garden photo: sunlit leaves, sky, lawn and path
+  --color-flow-leaf: #ebe8bf;
+  --color-flow-sky: #d9e1e7;
+  --color-flow-lawn: #dfe2c8;
+  --color-flow-stone: #e8e4d8;
 
   // Text over the hero photo, and the shade that keeps it readable
   --color-hero-foreground: #fff;
@@ -62,7 +67,7 @@
   --width-prose: 44rem;
   --width-flow-narrow: 22rem;
 
-  // The chrome logo has room around it to turn without being cut
+  // The logo has room around it to turn without being cut
   --width-hero-logo: clamp(17rem, 36vw, 36rem);
   --height-hero-logo: min(100%, clamp(13rem, 26vw, 26rem));
   --position-hero-photo: 50% 50%;
@@ -82,7 +87,10 @@
     --color-foreground: #edf1e9;
     --color-muted-foreground: #a5b2a7;
     --color-border: #2d3a31;
-    --color-flow: #223027;
+    --color-flow-leaf: #302f16;
+    --color-flow-sky: #222d34;
+    --color-flow-lawn: #232a16;
+    --color-flow-stone: #2a2922;
     --color-hero-foreground: #edf1e9;
     --gradient-hero-shade:
       linear-gradient(to bottom, transparent 40%, rgb(16 24 19 / 50%) 70%, rgb(16 24 19)),

@@ -27,9 +27,9 @@ const pageLoaded = (): Promise<unknown> =>
     : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
 
 // Three.js is most of the page's weight and only draws decoration, so the text and the photo go first.
-const ChromeLogo = defineAsyncComponent(async () => {
+const SiteLogo = defineAsyncComponent(async () => {
   await pageLoaded()
-  return import('./ChromeLogo.vue')
+  return import('./SiteLogo.vue')
 })
 const FlowBackdrop = defineAsyncComponent(async () => {
   await pageLoaded()
@@ -54,7 +54,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
       />
     </picture>
     <div class="hero__logo">
-      <ChromeLogo />
+      <SiteLogo />
     </div>
     <h1 class="hero__name">
       <span v-for="(part, index) in OWNER_NAME" :key="part">{{ index ? ' ' : '' }}{{ part }}</span>
