@@ -316,6 +316,29 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   font-weight: 600;
 }
 
+@media (width >= 900px) {
+  .hero {
+    grid-template:
+      '. .' minmax(0, 1fr)
+      'name logo' auto
+      'role link' auto / auto 1fr;
+  }
+
+  .hero__name {
+    font-size: var(--font-size-name-beside);
+  }
+
+  .hero__logo {
+    place-self: center start;
+    width: var(--width-hero-logo-beside);
+    height: var(--height-hero-logo-beside);
+  }
+
+  .hero__link {
+    justify-self: end;
+  }
+}
+
 @media (width < 900px) {
   .work__beside,
   .work__split,
