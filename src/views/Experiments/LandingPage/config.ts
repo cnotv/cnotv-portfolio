@@ -69,6 +69,24 @@ export const QUALITY_CHECKS: WorkStep[] = [
   }
 ]
 
+export const REACH_TITLE = ['Fast to load, easy to find,', 'open to everyone']
+export const REACH_LEAD =
+  'I build performance, SEO and accessibility in from the start, and Lighthouse scores all three on every pull request.'
+export const REACH_STEPS: WorkStep[] = [
+  {
+    name: 'Performance',
+    text: 'Text and photo come first, and the 3D loads after them. Images fit the screen they are shown on, and a size budget stops a pull request that grows too heavy.'
+  },
+  {
+    name: 'SEO',
+    text: 'Every page has its own title and description, and links look good when shared. Structured data and a sitemap tell search engines what it is about.'
+  },
+  {
+    name: 'Accessibility',
+    text: 'Diagrams are described in words for screen readers, colours follow your light or dark setting, and everything stands still when you ask for less motion.'
+  }
+]
+
 export const SIDE_TITLE = 'Side projects'
 export const SIDE_PROJECTS: SideProject[] = [
   {
@@ -108,6 +126,7 @@ export const OBJECT_LOOKS: Record<ObjectShape, ObjectLook> = {
   containers: { radius: 0.5, rest: { yaw: -0.6, pitch: 0.4 } },
   pullRequest: { radius: 0.46, rest: { yaw: -0.45, pitch: 0.12 } },
   beetle: { radius: 0.5, rest: { yaw: 0.35, pitch: -0.55 } },
+  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 } },
   nib: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } },
   note: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } }
 }

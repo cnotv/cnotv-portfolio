@@ -3,8 +3,8 @@ import type { WorkStep } from './types'
 
 interface Properties {
   steps: WorkStep[]
-  /** Two columns sit beside a text; four span the page under a diagram. */
-  columns: 2 | 4
+  /** Two columns sit beside a text; three or four span the page. */
+  columns: 2 | 3 | 4
 }
 
 defineProps<Properties>()
@@ -32,6 +32,11 @@ defineProps<Properties>()
   gap: var(--spacing-24) var(--spacing-12);
 }
 
+.step-list--3 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-12);
+}
+
 .step-list--4 {
   grid-template-columns: repeat(4, 1fr);
   gap: var(--spacing-8);
@@ -52,6 +57,7 @@ defineProps<Properties>()
 
 @media (width < 900px) {
   .step-list--2,
+  .step-list--3,
   .step-list--4 {
     grid-template-columns: repeat(auto-fit, minmax(min(var(--width-step), 100%), 1fr));
     gap: var(--spacing-12) var(--spacing-8);

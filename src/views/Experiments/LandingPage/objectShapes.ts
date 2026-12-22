@@ -118,6 +118,30 @@ const buildBeetle = (): THREE.BufferGeometry => {
   ])
 }
 
+const buildLighthouse = (): THREE.BufferGeometry => {
+  const drum = (top: number, bottom: number, from: number, to: number): THREE.BufferGeometry =>
+    new THREE.CylinderGeometry(top, bottom, to - from, 12).translate(0, (from + to) / 2, 0)
+  const railPosts = Array.from({ length: 12 }, (_, post) => {
+    const angle = (post / 12) * FULL_TURN
+    return box([0.03, 0.18, 0.03], [Math.cos(angle) * 0.41, 1.17, Math.sin(angle) * 0.41])
+  })
+  return joinHardEdged([
+    drum(0.72, 0.85, -1.6, -1.42),
+    drum(0.6, 0.66, -1.42, -1.28),
+    drum(0.3, 0.5, -1.28, 1),
+    // Raised bands stand in for the painted stripes, since everything is white
+    drum(0.475, 0.512, -0.95, -0.55),
+    drum(0.405, 0.442, -0.15, 0.25),
+    drum(0.45, 0.32, 1, 1.09),
+    drum(0.43, 0.43, 1.25, 1.28),
+    ...railPosts,
+    drum(0.2, 0.2, 1.09, 1.52),
+    drum(0.3, 0.3, 1.5, 1.56),
+    drum(0.02, 0.28, 1.56, 1.88),
+    box([0.24, 0.42, 0.12], [0, -1.07, 0.46])
+  ])
+}
+
 const buildNib = (): THREE.BufferGeometry => {
   const blade = new THREE.Shape()
   blade.moveTo(0, -1.2)
@@ -158,6 +182,7 @@ export const SHAPE_BUILDERS: Record<BuiltShape, () => THREE.BufferGeometry> = {
   containers: buildContainers,
   pullRequest: buildPullRequest,
   beetle: buildBeetle,
+  lighthouse: buildLighthouse,
   nib: buildNib,
   note: buildNote
 }

@@ -19,6 +19,9 @@ import {
   OWNER_ROLE,
   QUALITY_CHECKS,
   QUALITY_TITLE,
+  REACH_LEAD,
+  REACH_STEPS,
+  REACH_TITLE,
   SIDE_PROJECTS,
   SIDE_TITLE
 } from './config'
@@ -92,6 +95,17 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         </dl>
         <StageObject class="work__object" shape="beetle" />
       </div>
+    </section>
+
+    <section class="work__section" aria-labelledby="reach-title">
+      <h2 id="reach-title" class="work__title">
+        <span v-for="line in REACH_TITLE" :key="line" class="work__title-line">{{ line }} </span>
+      </h2>
+      <div class="work__beside work__beside--lead">
+        <p class="work__lead work__lead--wide">{{ REACH_LEAD }}</p>
+        <StageObject class="work__object" shape="lighthouse" />
+      </div>
+      <StepList :steps="REACH_STEPS" :columns="3" />
     </section>
 
     <section class="work__section" aria-labelledby="side-title">

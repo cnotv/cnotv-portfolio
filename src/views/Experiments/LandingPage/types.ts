@@ -24,7 +24,7 @@ export interface ObjectTurn {
 }
 
 /** The objects that are generated in code. */
-export type BuiltShape = 'containers' | 'pullRequest' | 'beetle' | 'nib' | 'note'
+export type BuiltShape = 'containers' | 'pullRequest' | 'beetle' | 'lighthouse' | 'nib' | 'note'
 
 /** Every object the page can show. */
 export type ObjectShape = 'logo' | BuiltShape
