@@ -8,7 +8,7 @@ const host = document.createElement('div')
 let app: App
 
 // jsdom has no WebGL, so this is also the page as a browser without it shows it.
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: vi.fn(),
@@ -17,6 +17,8 @@ beforeAll(() => {
   app = createApp(LandingPage)
   app.use(router)
   app.mount(host)
+  // The graphics load after the page; a test file that ends while they still do fails the run.
+  await vi.dynamicImportSettled()
 })
 
 afterAll(() => app.unmount())
