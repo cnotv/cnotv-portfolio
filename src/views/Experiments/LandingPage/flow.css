@@ -1,0 +1,58 @@
+/* Shared by both workflow diagrams. Sizes are in the drawing's own units, so they scale with it. */
+.flow {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.flow--narrow {
+  display: none;
+  max-width: var(--width-flow-narrow);
+}
+
+.flow__line,
+.flow__feed {
+  fill: none;
+  stroke: var(--color-foreground);
+  stroke-width: var(--stroke-flow);
+}
+
+.flow__feed {
+  stroke: var(--color-muted-foreground);
+  stroke-width: var(--stroke-flow-fine);
+}
+
+.flow__end,
+.flow__stage {
+  fill: var(--color-foreground);
+}
+
+.flow__stage,
+.flow__detail {
+  dominant-baseline: central;
+}
+
+.flow__stage {
+  font-family: var(--font-display);
+  font-size: var(--font-size-step);
+}
+
+.flow__stage--end {
+  text-anchor: end;
+}
+
+.flow__detail {
+  fill: var(--color-muted-foreground);
+  font-size: var(--font-size-body);
+}
+
+@media (width < 900px) {
+  .flow--wide {
+    display: none;
+  }
+
+  .flow--narrow {
+    display: block;
+  }
+}

@@ -112,10 +112,6 @@ const reportGlb = () => {
   const TRIANGLE_HARD_LIMIT = 200_000
   const SIZE_HARD_LIMIT = 2_000_000
 
-  // Known exceptions — must match entries in src/tests/assetBudgets.test.ts
-  const SIZE_ALLOWLIST = new Set(['round_table.glb'])
-  const TRIANGLE_ALLOWLIST = new Set(['round_table.glb'])
-
   console.log(bold('\n── GLB asset analysis ───────────────────────────────────'))
   console.log(
     dim('  Thresholds: triangles warn >50k, bad >200k | file size warn >500 KB, bad >2 MB')
@@ -134,9 +130,8 @@ const reportGlb = () => {
     const sizeColor = colorForValue(size, 500_000, SIZE_HARD_LIMIT)
 
     if (checkMode) {
-      if (parsed.triangles > TRIANGLE_HARD_LIMIT && !TRIANGLE_ALLOWLIST.has(file))
-        violationCount.value++
-      if (size > SIZE_HARD_LIMIT && !SIZE_ALLOWLIST.has(file)) violationCount.value++
+      if (parsed.triangles > TRIANGLE_HARD_LIMIT) violationCount.value++
+      if (size > SIZE_HARD_LIMIT) violationCount.value++
     }
 
     return {
@@ -231,7 +226,7 @@ const reportCode = () => {
     findPatternInFiles(
       files,
       /new THREE\.(TextureLoader|CubeTextureLoader|GLTFLoader|FBXLoader)\(\)/,
-      'Loader instantiated inline (use shared singleton from @webgamekit/threejs)'
+      'Loader instantiated inline (keep one loader and reuse it)'
     ),
     findPatternInFiles(
       files,

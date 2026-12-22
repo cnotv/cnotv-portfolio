@@ -2,7 +2,6 @@ import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import wasm from 'vite-plugin-wasm'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 
@@ -21,7 +20,9 @@ const { SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT, VITE_SENTRY_RELEASE } = p
 const uploadSourceMaps = Boolean(SENTRY_AUTH_TOKEN && SENTRY_ORG && SENTRY_PROJECT)
 
 if (!uploadSourceMaps && process.env.NODE_ENV !== 'test') {
-  console.warn('Sentry source maps are not uploaded: set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT.')
+  console.warn(
+    'Sentry source maps are not uploaded: set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT.'
+  )
 }
 
 // https://vitejs.dev/config/
@@ -29,7 +30,6 @@ export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [
     vue(),
-    wasm(),
     ...(useHttps ? [basicSsl()] : []),
     ...(uploadSourceMaps
       ? [
@@ -45,8 +45,7 @@ export default defineConfig({
       : [])
   ],
   resolve: {
-    alias: [{ find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) }],
-    dedupe: ['three']
+    alias: [{ find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) }]
   },
   css: {
     preprocessorOptions: {
@@ -60,9 +59,6 @@ export default defineConfig({
   build: {
     target: 'esnext',
     sourcemap: uploadSourceMaps ? 'hidden' : false
-  },
-  optimizeDeps: {
-    exclude: ['@dimforge/rapier3d-compat']
   },
   server: {
     allowedHosts

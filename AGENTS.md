@@ -1,9 +1,8 @@
 # cnotv portfolio
 
-The portfolio site served at cnotv.xyz: one Vue 3 page with a Three.js hero and skills city,
-in `src/views/Experiments/LandingPage/`. It was cut out of
-[cnotv/generative-art](https://github.com/cnotv/generative-art) and uses its
-`@webgamekit/animation` and `@webgamekit/threejs` packages from npm.
+The portfolio site served at cnotv.xyz: one Vue 3 page about how I work, with the
+logo drawn in Three.js over a garden photo, in `src/views/Experiments/LandingPage/`. It was cut out
+of [cnotv/generative-art](https://github.com/cnotv/generative-art).
 
 This file holds the rules that apply to every change. Rules for one area load from
 `.claude/rules/`, procedures from agent-base's `workflow` plugin and `.claude/skills/` — all
@@ -95,7 +94,7 @@ next person here goes in the matching `.claude/rules/` file. A PR body links to 
 ## Project facts
 
 - **Dev server:** `pnpm dev --port 5317 --strictPort`, served at `http://localhost:5317`
-- **Routes:** `/` only; every other path redirects there
+- **Routes:** `/`, `/legal-notice` and `/privacy`; every other path redirects to `/`
 - **Checks:** `pnpm lint`, `pnpm lint:css`, `pnpm test:unit`, `pnpm build`; **Security:** `pnpm audit --prod`, no threat model
 - **Dead code:** `npx knip` (entry points in `knip.json`)
 - **Deploy:** a push to `main` builds `ghcr.io/cnotv/cnotv-portfolio` and runs it on the Hetzner host, port 3002
