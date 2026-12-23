@@ -70,6 +70,7 @@ describe('getScrolledScreens', () => {
   it.each([
     { place: 'near the top, before any scroll', middle: 200, scrolled: 0, expected: 0 },
     { place: 'near the top, half a screen on', middle: 200, scrolled: 500, expected: 0.5 },
+    { place: 'low on the first screen, before any scroll', middle: 700, scrolled: 0, expected: 0 },
     { place: 'far down, entering from below', middle: 3000, scrolled: 2000, expected: -0.5 },
     { place: 'far down, in the middle', middle: 3000, scrolled: 2500, expected: 0 }
   ])('is $expected for an object $place', ({ middle, scrolled, expected }) => {

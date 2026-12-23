@@ -7,10 +7,12 @@ import StepList from './StepList.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import { pageLoaded } from '@/utils/pageLoaded'
 import {
+  AGENT_BASE,
   AI_LEAD,
   AI_STEPS,
   AI_TITLE,
   CI_LEAD,
+  CI_LINK,
   CI_STEPS,
   CI_TITLE,
   HERO_PHOTO,
@@ -25,6 +27,9 @@ import {
   SIDE_PROJECTS,
   SIDE_TITLE
 } from './config'
+
+// Someone who asked for less motion starts the recordings themselves.
+const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Three.js is most of the page's weight and only draws decoration, so the text and the photo go first.
 const FlowBackdrop = defineAsyncComponent(async () => {
@@ -62,12 +67,13 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   <main class="work">
     <section id="how-i-work" class="work__section" aria-labelledby="ci-title">
       <h2 id="ci-title" class="work__title">{{ CI_TITLE }}</h2>
+      <p class="work__lead work__lead--wide">
+        {{ CI_LEAD }}
+        <a class="inline-link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
+      </p>
       <CiFlow />
       <div class="work__split">
-        <div class="work__intro">
-          <p class="work__lead">{{ CI_LEAD }}</p>
-          <StageObject class="work__object" shape="containers" />
-        </div>
+        <StageObject class="work__object" shape="containers" />
         <StepList :steps="CI_STEPS" :columns="2" />
       </div>
     </section>
@@ -75,7 +81,10 @@ const FlowBackdrop = defineAsyncComponent(async () => {
     <section class="work__section" aria-labelledby="ai-title">
       <h2 id="ai-title" class="work__title">{{ AI_TITLE }}</h2>
       <div class="work__beside work__beside--lead">
-        <p class="work__lead work__lead--wide">{{ AI_LEAD }}</p>
+        <p class="work__lead work__lead--wide">
+          {{ AI_LEAD.before }}<a class="inline-link" :href="AGENT_BASE.url">{{ AGENT_BASE.name }}</a
+          >{{ AI_LEAD.after }}
+        </p>
         <StageObject class="work__object" shape="pullRequest" />
       </div>
       <AiFlow />
@@ -109,11 +118,33 @@ const FlowBackdrop = defineAsyncComponent(async () => {
     <section class="work__section" aria-labelledby="side-title">
       <h2 id="side-title" class="work__title">{{ SIDE_TITLE }}</h2>
       <ul class="projects">
-        <li v-for="{ name, text, shape, linkLabel, url } in SIDE_PROJECTS" :key="name">
-          <StageObject class="projects__object" :shape="shape" />
+        <li v-for="{ name, text, preview, links } in SIDE_PROJECTS" :key="name">
+          <video
+            class="projects__preview"
+            :src="preview.video"
+            :poster="preview.poster"
+            :aria-label="preview.label"
+            :autoplay="!isStill"
+            muted
+            loop
+            playsinline
+            :controls="isStill"
+            preload="none"
+          />
           <h3 class="projects__name">{{ name }}</h3>
           <p class="projects__text">{{ text }}</p>
-          <a class="projects__link" :href="url">{{ linkLabel }} ↗</a>
+          <div class="projects__links">
+            <a
+              v-for="{ label, url, opensNewTab } in links"
+              :key="url"
+              class="projects__link"
+              :href="url"
+              :target="opensNewTab ? '_blank' : undefined"
+              :rel="opensNewTab ? 'noopener' : undefined"
+            >
+              {{ label }} ↗
+            </a>
+          </div>
         </li>
       </ul>
     </section>
@@ -121,6 +152,8 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 
   <SiteFooter />
 </template>
+
+<style scoped src="./inlineLink.css"></style>
 
 <style scoped>
 .hero {
@@ -230,12 +263,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   max-width: var(--width-lead-wide);
 }
 
-.work__intro {
-  display: grid;
-  gap: var(--spacing-12);
-  align-content: start;
-}
-
 .work__object {
   width: 100%;
   max-width: var(--width-object);
@@ -290,10 +317,11 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   list-style: none;
 }
 
-.projects__object {
+.projects__preview {
+  display: block;
   width: 100%;
-  max-width: var(--width-object-small);
-  height: var(--height-object-small);
+  max-width: var(--width-project);
+  aspect-ratio: 8 / 5;
   margin-bottom: var(--spacing-6);
 }
 
@@ -309,6 +337,12 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   max-width: var(--width-project);
   margin: var(--spacing-5) 0 var(--spacing-6);
   color: var(--color-muted-foreground);
+}
+
+.projects__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-6);
 }
 
 .projects__link {
@@ -329,9 +363,10 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   }
 
   .hero__logo {
-    place-self: center start;
+    place-self: start;
     width: var(--width-hero-logo-beside);
     height: var(--height-hero-logo-beside);
+    margin: var(--spacing-hero-logo-beside);
   }
 
   .hero__link {

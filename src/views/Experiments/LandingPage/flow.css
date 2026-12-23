@@ -47,6 +47,15 @@
   font-size: var(--font-size-body);
 }
 
+.flow__stage--small {
+  font-size: var(--font-size-lead);
+}
+
+.flow__stage--middle,
+.flow__detail--middle {
+  text-anchor: middle;
+}
+
 @media (width < 900px) {
   .flow--wide {
     display: none;

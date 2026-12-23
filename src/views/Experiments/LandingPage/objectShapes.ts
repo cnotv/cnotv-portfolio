@@ -142,49 +142,12 @@ const buildLighthouse = (): THREE.BufferGeometry => {
   ])
 }
 
-const buildNib = (): THREE.BufferGeometry => {
-  const blade = new THREE.Shape()
-  blade.moveTo(0, -1.2)
-  blade.quadraticCurveTo(0.2, -0.45, 0.55, 0.05)
-  blade.lineTo(0.36, 0.6)
-  blade.lineTo(-0.36, 0.6)
-  blade.lineTo(-0.55, 0.05)
-  blade.quadraticCurveTo(-0.2, -0.45, 0, -1.2)
-  // The breather hole and the slit that runs from it towards the tip
-  const slit = new THREE.Path().absarc(0, 0, 0.13, -1.4, Math.PI + 1.4)
-  slit.lineTo(-0.02, -0.85)
-  slit.lineTo(0.02, -0.85)
-  blade.holes.push(slit)
-  return joinHardEdged([cutOut(blade), box([0.9, 0.3, DEPTH + 0.12], [0, 0.75, 0])]).rotateZ(-0.5)
-}
-
-const buildNote = (): THREE.BufferGeometry => {
-  const head = (x: number, y: number): THREE.BufferGeometry =>
-    cutOut(new THREE.Shape().absellipse(x, y, 0.33, 0.24, 0, FULL_TURN, false, 0.35))
-  return joinHardEdged([
-    head(-0.62, -0.75),
-    head(0.5, -0.55),
-    box([0.11, 1.35, DEPTH], [-0.36, -0.02, 0]),
-    box([0.11, 1.35, DEPTH], [0.76, 0.18, 0]),
-    cutOut(
-      polygon([
-        [-0.415, 0.5],
-        [0.815, 0.72],
-        [0.815, 1.04],
-        [-0.415, 0.82]
-      ])
-    )
-  ])
-}
-
 /** Builds each object that is generated rather than loaded, at any size and place. */
 export const SHAPE_BUILDERS: Record<BuiltShape, () => THREE.BufferGeometry> = {
   containers: buildContainers,
   pullRequest: buildPullRequest,
   beetle: buildBeetle,
-  lighthouse: buildLighthouse,
-  nib: buildNib,
-  note: buildNote
+  lighthouse: buildLighthouse
 }
 
 /**

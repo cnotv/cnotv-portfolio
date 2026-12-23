@@ -6,9 +6,8 @@ export interface WorkStep {
 
 /** A side project, with the link to it. */
 export interface SideProject extends WorkStep {
-  shape: BuiltShape
-  linkLabel: string
-  url: string
+  preview: { video: string; poster: string; label: string }
+  links: { label: string; url: string; opensNewTab?: boolean }[]
 }
 
 /** Where the pointer is on the screen, from -1 at the left or top edge to 1 at the other. */
@@ -24,7 +23,7 @@ export interface ObjectTurn {
 }
 
 /** The objects that are generated in code. */
-export type BuiltShape = 'containers' | 'pullRequest' | 'beetle' | 'lighthouse' | 'nib' | 'note'
+export type BuiltShape = 'containers' | 'pullRequest' | 'beetle' | 'lighthouse'
 
 /** Every object the page can show. */
 export type ObjectShape = 'logo' | BuiltShape

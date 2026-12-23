@@ -41,9 +41,84 @@ describe('LandingPage', () => {
     expect(target?.querySelector('h2')).not.toBeNull()
   })
 
+  it.each([
+    { target: 'agent-base', href: 'https://github.com/cnotv/agent-base' },
+    {
+      target: 'the delivery workflows',
+      href: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
+    },
+    {
+      target: 'the Designo preview',
+      href: 'https://design.cnotv.xyz/files/?share=_azGJRUaZd0vhKkjTafE-Iz6vMAe1lwjeTJS7yTgyJo'
+    }
+  ])('links to $target', ({ href }) => {
+    expect(host.querySelector(`a[href="${href}"]`)).not.toBeNull()
+  })
+
+  it('opens the design preview in a new tab', () => {
+    // Act
+    const link = host.querySelector<HTMLAnchorElement>('a[href^="https://design.cnotv.xyz"]')
+
+    // Assert
+    expect([link?.target, link?.rel]).toEqual(['_blank', 'noopener'])
+  })
+
+  it('shows each side project in a silent, looping recording without controls', () => {
+    // Act
+    const videos = [...host.querySelectorAll('video')]
+
+    // Assert
+    expect(videos.map((video) => video.getAttribute('src'))).toEqual([
+      '/previews/designo.mp4',
+      '/previews/rhythm-game.mp4'
+    ])
+    videos.forEach((video) => {
+      expect([video.muted, video.loop, video.controls, video.autoplay]).toEqual([
+        true,
+        true,
+        false,
+        true
+      ])
+      expect(video.getAttribute('aria-label')).toBeTruthy()
+    })
+  })
+
+  it('takes a chat request or a Sentry report through design to the merge', () => {
+    // Act
+    const [diagram] = host.querySelectorAll('svg.flow--wide[aria-label*="Sentry report"]')
+    const stages = [...diagram.querySelectorAll('.flow__stage')].map(({ textContent }) =>
+      textContent?.trim()
+    )
+
+    // Assert
+    expect(stages).toEqual([
+      'agent-base',
+      'Chat request',
+      'Sentry report',
+      'Start',
+      'Issue',
+      'Design',
+      'Build',
+      'Draft PR',
+      'Check',
+      'Ready',
+      'Merge'
+    ])
+  })
+
+  it('styles the links in the text and in the diagram the same way', () => {
+    // Act
+    const links = [...host.querySelectorAll('.inline-link')].map(({ textContent }) =>
+      textContent?.trim()
+    )
+
+    // Assert
+    expect(links).toEqual(['View the workflows ↗', 'agent-base', 'agent-base', 'agent-base'])
+  })
+
   it('describes both diagrams in words', () => {
     // Act
-    const labels = [...host.querySelectorAll('svg[role="img"]')].map((diagram) =>
+    const labels = [...host.querySelectorAll('svg[aria-label]')].map((diagram) =>
       diagram.getAttribute('aria-label')
     )
 

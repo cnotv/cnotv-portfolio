@@ -4,8 +4,8 @@ import type { ObjectTurn, PointerPosition } from './types'
 const clampToScreen = (value: number): number => Math.min(1, Math.max(-1, value))
 
 /**
- * How far the page is scrolled from where an object looks its best: in the middle of the screen,
- * or as near to it as the top of the page allows.
+ * How far the page is scrolled from where an object looks its best: as the page opens for one on
+ * the first screen, otherwise in the middle of the screen.
  * @param middle The object's middle, in pixels from the top of the page.
  * @param scrolled How far the page is scrolled, in pixels.
  * @param screenHeight The screen's height, in pixels.
@@ -15,7 +15,7 @@ export const getScrolledScreens = (
   middle: number,
   scrolled: number,
   screenHeight: number
-): number => (scrolled - Math.max(0, middle - screenHeight / 2)) / screenHeight
+): number => (scrolled - (middle < screenHeight ? 0 : middle - screenHeight / 2)) / screenHeight
 
 /**
  * Where an object wants to face: its resting angle, turned towards the pointer and sideways as

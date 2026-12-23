@@ -16,6 +16,10 @@ export const HERO_PHOTO = {
 export const CI_TITLE = 'Continuous delivery'
 export const CI_LEAD =
   'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence.'
+export const CI_LINK = {
+  label: 'View the workflows',
+  url: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
+}
 export const CI_STEPS: WorkStep[] = [
   {
     name: 'Checks',
@@ -36,24 +40,45 @@ export const CI_STEPS: WorkStep[] = [
 ]
 
 export const AI_TITLE = 'AI-assisted development'
-export const AI_LEAD =
-  'Every repository builds on agent-base, my own set of rules and skills, which lets an agent deliver consistent results from a short brief.'
+export const AGENT_BASE = { name: 'agent-base', url: 'https://github.com/cnotv/agent-base' }
+/** The text on either side of the agent-base link. */
+export const AI_LEAD = {
+  before: 'Every repository builds on ',
+  after:
+    ', my own set of rules and skills, which lets an agent deliver consistent results from a short brief.'
+}
 export const AI_STEPS: WorkStep[] = [
   {
+    name: 'Request',
+    text: 'Work starts with a feature request in the chat, or with a Sentry report of an error in production.'
+  },
+  {
+    name: 'Start',
+    text: 'The request is sorted into a workflow. If anything is unclear, the agent asks before going on.'
+  },
+  {
     name: 'Issue',
-    text: 'Every change starts with an issue that defines its purpose and scope, whether it is a planned request or an error reported by Sentry.'
+    text: 'The issue records what and why, and a dedicated branch is created from main.'
   },
   {
-    name: 'Claude Code',
-    text: 'The agent starts from an issue that mentions @claude or from a direct request. It reads the repository rules, then creates a dedicated branch for the issue.'
+    name: 'Design',
+    text: 'Interface changes are drawn in Designo first, in light and dark, before any code is written.'
   },
   {
-    name: 'Test-driven code',
-    text: 'Tests that describe the change are written first, followed by the code that satisfies them. Lint rules enforce typed, functional and documented code.'
+    name: 'Build',
+    text: 'Tests are written first and seen to fail, then the smallest code that passes them. Lint rules enforce typed, functional and documented code.'
   },
   {
-    name: 'Verification',
-    text: 'Before completion, the agent runs the same checks as CI, measures frame rate and draw calls, and reviews the page in a headless browser.'
+    name: 'Draft PR',
+    text: 'A draft pull request opens at the first commit and records the decisions.'
+  },
+  {
+    name: 'Check',
+    text: 'The agent runs the app, looks at screenshots and runs the same checks as CI. Failures are fixed at the root cause.'
+  },
+  {
+    name: 'Ready',
+    text: 'A screenshot, a recording and a manual test are added, the pull request is marked ready, and I merge it.'
   }
 ]
 
@@ -91,17 +116,30 @@ export const SIDE_TITLE = 'Side projects'
 export const SIDE_PROJECTS: SideProject[] = [
   {
     name: 'Designo',
-    shape: 'nib',
+    preview: {
+      video: '/previews/designo.mp4',
+      poster: '/previews/designo.jpg',
+      label: 'Recording of this page being edited in Designo by an AI agent'
+    },
     text: 'A design tool for people and AI agents, with an integrated MCP server. It can be hosted, or started locally by an agent. This page was designed with it.',
-    linkLabel: 'View Designo',
-    url: 'https://github.com/cnotv/designo'
+    links: [
+      { label: 'View Designo', url: 'https://github.com/cnotv/designo' },
+      {
+        label: 'Preview this page',
+        url: 'https://design.cnotv.xyz/files/?share=_azGJRUaZd0vhKkjTafE-Iz6vMAe1lwjeTJS7yTgyJo',
+        opensNewTab: true
+      }
+    ]
   },
   {
     name: 'Rhythm game',
-    shape: 'note',
-    text: 'A multiplayer game that runs in the browser without registration. It supports any controller, as well as real instruments.',
-    linkLabel: 'Play the game',
-    url: 'https://games.cnotv.xyz/games/RhythmGame'
+    preview: {
+      video: '/previews/rhythm-game.mp4',
+      poster: '/previews/rhythm-game.jpg',
+      label: 'Recording of the game played with the Keys, Piano and Bass instruments'
+    },
+    text: 'A multiplayer game that runs in the browser without registration. It supports any controller, as well as real instruments, connected over MIDI or audio.',
+    links: [{ label: 'Play the game', url: 'https://games.cnotv.xyz/games/RhythmGame' }]
   }
 ]
 
@@ -118,17 +156,17 @@ export const FLOW_COLORS = [
   '--color-flow-stone'
 ]
 export const FLOW_MAX_PIXEL_RATIO = 1.5
+/** Share of real time the current moves at: slow enough to notice without pulling the eye. */
+export const FLOW_SPEED = 0.2
 
 export const LOGO_MODEL = '/cnotv.glb'
 /** The sphere each object fits in and the angle it rests at. */
 export const OBJECT_LOOKS: Record<ObjectShape, ObjectLook> = {
-  logo: { radius: 0.58, rest: { yaw: -0.12, pitch: 0.17 } },
+  logo: { radius: 0.58, rest: { yaw: 0, pitch: 0 } },
   containers: { radius: 0.5, rest: { yaw: -0.6, pitch: 0.4 } },
   pullRequest: { radius: 0.46, rest: { yaw: -0.45, pitch: 0.12 } },
   beetle: { radius: 0.5, rest: { yaw: 0.35, pitch: -0.55 } },
-  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 } },
-  nib: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } },
-  note: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } }
+  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 } }
 }
 export const OBJECT_BRIGHTNESS = { light: 1, dark: 0.86 }
 export const OBJECT_MAX_PIXEL_RATIO = 2
