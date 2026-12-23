@@ -70,15 +70,17 @@
   // The logo has room around it to turn without being cut
   --width-hero-logo: clamp(17rem, 36vw, 18rem);
   --height-hero-logo: min(100%, 13rem);
-  --width-hero-logo-beside: calc(var(--font-size-name-beside) * 1.9);
-  --height-hero-logo-beside: calc(var(--font-size-name-beside) * 1.37);
+
+  // Beside the name the logo is as tall as its lowercase letters and stands on the same baseline
+  --width-hero-logo-beside: calc(var(--font-size-name-beside) * 0.99);
+  --height-hero-logo-beside: calc(var(--font-size-name-beside) * 0.716);
+  --spacing-hero-logo-beside: calc(var(--font-size-name-beside) * 0.274) 0 0
+    calc(var(--font-size-name-beside) * 0.38);
   --position-hero-photo: 50% 50%;
 
   // The 3D objects between the texts, with the same room around them
   --width-object: clamp(16rem, 28vw, 25rem);
   --height-object: clamp(14rem, 24vw, 21rem);
-  --width-object-small: 16rem;
-  --height-object-small: 14rem;
 
   // Lines
   --border-line: 1px solid var(--color-border);

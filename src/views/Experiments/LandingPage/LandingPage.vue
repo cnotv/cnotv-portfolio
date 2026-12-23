@@ -28,6 +28,9 @@ import {
   SIDE_TITLE
 } from './config'
 
+// Someone who asked for less motion starts the recordings themselves.
+const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 // Three.js is most of the page's weight and only draws decoration, so the text and the photo go first.
 const FlowBackdrop = defineAsyncComponent(async () => {
   await pageLoaded()
@@ -115,12 +118,30 @@ const FlowBackdrop = defineAsyncComponent(async () => {
     <section class="work__section" aria-labelledby="side-title">
       <h2 id="side-title" class="work__title">{{ SIDE_TITLE }}</h2>
       <ul class="projects">
-        <li v-for="{ name, text, shape, links } in SIDE_PROJECTS" :key="name">
-          <StageObject class="projects__object" :shape="shape" />
+        <li v-for="{ name, text, preview, links } in SIDE_PROJECTS" :key="name">
+          <video
+            class="projects__preview"
+            :src="preview.video"
+            :poster="preview.poster"
+            :aria-label="preview.label"
+            :autoplay="!isStill"
+            muted
+            loop
+            playsinline
+            controls
+            preload="none"
+          />
           <h3 class="projects__name">{{ name }}</h3>
           <p class="projects__text">{{ text }}</p>
           <div class="projects__links">
-            <a v-for="{ label, url } in links" :key="url" class="projects__link" :href="url">
+            <a
+              v-for="{ label, url, opensNewTab } in links"
+              :key="url"
+              class="projects__link"
+              :href="url"
+              :target="opensNewTab ? '_blank' : undefined"
+              :rel="opensNewTab ? 'noopener' : undefined"
+            >
               {{ label }} ↗
             </a>
           </div>
@@ -299,10 +320,11 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   list-style: none;
 }
 
-.projects__object {
+.projects__preview {
+  display: block;
   width: 100%;
-  max-width: var(--width-object-small);
-  height: var(--height-object-small);
+  max-width: var(--width-project);
+  aspect-ratio: 8 / 5;
   margin-bottom: var(--spacing-6);
 }
 
@@ -344,9 +366,10 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   }
 
   .hero__logo {
-    place-self: center start;
+    place-self: start;
     width: var(--width-hero-logo-beside);
     height: var(--height-hero-logo-beside);
+    margin: var(--spacing-hero-logo-beside);
   }
 
   .hero__link {

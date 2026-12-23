@@ -100,20 +100,29 @@ export const SIDE_TITLE = 'Side projects'
 export const SIDE_PROJECTS: SideProject[] = [
   {
     name: 'Designo',
-    shape: 'nib',
+    preview: {
+      video: '/previews/designo.mp4',
+      poster: '/previews/designo.jpg',
+      label: 'Recording of this page being edited in Designo by an AI agent'
+    },
     text: 'A design tool for people and AI agents, with an integrated MCP server. It can be hosted, or started locally by an agent. This page was designed with it.',
     links: [
       { label: 'View Designo', url: 'https://github.com/cnotv/designo' },
       {
         label: 'Preview this page',
-        url: 'https://design.cnotv.xyz/files/?share=_azGJRUaZd0vhKkjTafE-Iz6vMAe1lwjeTJS7yTgyJo'
+        url: 'https://design.cnotv.xyz/files/?share=_azGJRUaZd0vhKkjTafE-Iz6vMAe1lwjeTJS7yTgyJo',
+        opensNewTab: true
       }
     ]
   },
   {
     name: 'Rhythm game',
-    shape: 'note',
-    text: 'A multiplayer game that runs in the browser without registration. It supports any controller, as well as real instruments.',
+    preview: {
+      video: '/previews/rhythm-game.mp4',
+      poster: '/previews/rhythm-game.jpg',
+      label: 'Recording of the game played with the Keys, Piano and Bass instruments'
+    },
+    text: 'A multiplayer game that runs in the browser without registration. It supports any controller, as well as real instruments, connected over MIDI or audio.',
     links: [{ label: 'Play the game', url: 'https://games.cnotv.xyz/games/RhythmGame' }]
   }
 ]
@@ -131,6 +140,8 @@ export const FLOW_COLORS = [
   '--color-flow-stone'
 ]
 export const FLOW_MAX_PIXEL_RATIO = 1.5
+/** Share of real time the current moves at: slow enough to notice without pulling the eye. */
+export const FLOW_SPEED = 0.2
 
 export const LOGO_MODEL = '/cnotv.glb'
 /** The sphere each object fits in and the angle it rests at. */
@@ -139,9 +150,7 @@ export const OBJECT_LOOKS: Record<ObjectShape, ObjectLook> = {
   containers: { radius: 0.5, rest: { yaw: -0.6, pitch: 0.4 } },
   pullRequest: { radius: 0.46, rest: { yaw: -0.45, pitch: 0.12 } },
   beetle: { radius: 0.5, rest: { yaw: 0.35, pitch: -0.55 } },
-  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 } },
-  nib: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } },
-  note: { radius: 0.46, rest: { yaw: -0.4, pitch: 0.1 } }
+  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 } }
 }
 export const OBJECT_BRIGHTNESS = { light: 1, dark: 0.86 }
 export const OBJECT_MAX_PIXEL_RATIO = 2

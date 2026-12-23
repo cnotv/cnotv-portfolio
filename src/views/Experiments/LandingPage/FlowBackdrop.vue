@@ -2,7 +2,14 @@
 import * as THREE from 'three'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { FLOW_FRAGMENT_SHADER, FLOW_VERTEX_SHADER } from './flowBackdropShader'
-import { FLOW_COLORS, FLOW_FADE, FLOW_LINES, FLOW_MAX_PIXEL_RATIO, FLOW_SCALE } from './config'
+import {
+  FLOW_COLORS,
+  FLOW_FADE,
+  FLOW_LINES,
+  FLOW_MAX_PIXEL_RATIO,
+  FLOW_SCALE,
+  FLOW_SPEED
+} from './config'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -51,7 +58,7 @@ onMounted(() => {
   const startedAt = performance.now()
 
   const draw = (): void => {
-    uniforms.seconds.value = isStill ? 0 : (performance.now() - startedAt) / 1000
+    uniforms.seconds.value = isStill ? 0 : ((performance.now() - startedAt) / 1000) * FLOW_SPEED
     uniforms.scroll.value = window.scrollY
     renderer.render(scene, camera)
   }

@@ -55,6 +55,34 @@ describe('LandingPage', () => {
     expect(host.querySelector(`a[href="${href}"]`)).not.toBeNull()
   })
 
+  it('opens the design preview in a new tab', () => {
+    // Act
+    const link = host.querySelector<HTMLAnchorElement>('a[href^="https://design.cnotv.xyz"]')
+
+    // Assert
+    expect([link?.target, link?.rel]).toEqual(['_blank', 'noopener'])
+  })
+
+  it('shows each side project in a silent, looping recording it can pause', () => {
+    // Act
+    const videos = [...host.querySelectorAll('video')]
+
+    // Assert
+    expect(videos.map((video) => video.getAttribute('src'))).toEqual([
+      '/previews/designo.mp4',
+      '/previews/rhythm-game.mp4'
+    ])
+    videos.forEach((video) => {
+      expect([video.muted, video.loop, video.controls, video.autoplay]).toEqual([
+        true,
+        true,
+        true,
+        true
+      ])
+      expect(video.getAttribute('aria-label')).toBeTruthy()
+    })
+  })
+
   it('describes both diagrams in words', () => {
     // Act
     const labels = [...host.querySelectorAll('svg[aria-label]')].map((diagram) =>
