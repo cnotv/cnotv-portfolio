@@ -16,6 +16,10 @@ export const HERO_PHOTO = {
 export const CI_TITLE = 'Continuous delivery'
 export const CI_LEAD =
   'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence.'
+export const CI_LINK = {
+  label: 'View the workflows',
+  url: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
+}
 export const CI_STEPS: WorkStep[] = [
   {
     name: 'Checks',
@@ -36,8 +40,13 @@ export const CI_STEPS: WorkStep[] = [
 ]
 
 export const AI_TITLE = 'AI-assisted development'
-export const AI_LEAD =
-  'Every repository builds on agent-base, my own set of rules and skills, which lets an agent deliver consistent results from a short brief.'
+export const AGENT_BASE = { name: 'agent-base', url: 'https://github.com/cnotv/agent-base' }
+/** The text on either side of the agent-base link. */
+export const AI_LEAD = {
+  before: 'Every repository builds on ',
+  after:
+    ', my own set of rules and skills, which lets an agent deliver consistent results from a short brief.'
+}
 export const AI_STEPS: WorkStep[] = [
   {
     name: 'Issue',
@@ -93,15 +102,19 @@ export const SIDE_PROJECTS: SideProject[] = [
     name: 'Designo',
     shape: 'nib',
     text: 'A design tool for people and AI agents, with an integrated MCP server. It can be hosted, or started locally by an agent. This page was designed with it.',
-    linkLabel: 'View Designo',
-    url: 'https://github.com/cnotv/designo'
+    links: [
+      { label: 'View Designo', url: 'https://github.com/cnotv/designo' },
+      {
+        label: 'Preview this page',
+        url: 'https://design.cnotv.xyz/files/?share=_azGJRUaZd0vhKkjTafE-Iz6vMAe1lwjeTJS7yTgyJo'
+      }
+    ]
   },
   {
     name: 'Rhythm game',
     shape: 'note',
     text: 'A multiplayer game that runs in the browser without registration. It supports any controller, as well as real instruments.',
-    linkLabel: 'Play the game',
-    url: 'https://games.cnotv.xyz/games/RhythmGame'
+    links: [{ label: 'Play the game', url: 'https://games.cnotv.xyz/games/RhythmGame' }]
   }
 ]
 
@@ -122,7 +135,7 @@ export const FLOW_MAX_PIXEL_RATIO = 1.5
 export const LOGO_MODEL = '/cnotv.glb'
 /** The sphere each object fits in and the angle it rests at. */
 export const OBJECT_LOOKS: Record<ObjectShape, ObjectLook> = {
-  logo: { radius: 0.58, rest: { yaw: -0.12, pitch: 0.17 } },
+  logo: { radius: 0.58, rest: { yaw: 0, pitch: 0 } },
   containers: { radius: 0.5, rest: { yaw: -0.6, pitch: 0.4 } },
   pullRequest: { radius: 0.46, rest: { yaw: -0.45, pitch: 0.12 } },
   beetle: { radius: 0.5, rest: { yaw: 0.35, pitch: -0.55 } },

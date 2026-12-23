@@ -7,8 +7,7 @@ export interface WorkStep {
 /** A side project, with the link to it. */
 export interface SideProject extends WorkStep {
   shape: BuiltShape
-  linkLabel: string
-  url: string
+  links: { label: string; url: string }[]
 }
 
 /** Where the pointer is on the screen, from -1 at the left or top edge to 1 at the other. */

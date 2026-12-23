@@ -7,10 +7,12 @@ import StepList from './StepList.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import { pageLoaded } from '@/utils/pageLoaded'
 import {
+  AGENT_BASE,
   AI_LEAD,
   AI_STEPS,
   AI_TITLE,
   CI_LEAD,
+  CI_LINK,
   CI_STEPS,
   CI_TITLE,
   HERO_PHOTO,
@@ -62,12 +64,13 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   <main class="work">
     <section id="how-i-work" class="work__section" aria-labelledby="ci-title">
       <h2 id="ci-title" class="work__title">{{ CI_TITLE }}</h2>
+      <p class="work__lead work__lead--wide">
+        {{ CI_LEAD }}
+        <a class="work__link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
+      </p>
       <CiFlow />
       <div class="work__split">
-        <div class="work__intro">
-          <p class="work__lead">{{ CI_LEAD }}</p>
-          <StageObject class="work__object" shape="containers" />
-        </div>
+        <StageObject class="work__object" shape="containers" />
         <StepList :steps="CI_STEPS" :columns="2" />
       </div>
     </section>
@@ -75,7 +78,10 @@ const FlowBackdrop = defineAsyncComponent(async () => {
     <section class="work__section" aria-labelledby="ai-title">
       <h2 id="ai-title" class="work__title">{{ AI_TITLE }}</h2>
       <div class="work__beside work__beside--lead">
-        <p class="work__lead work__lead--wide">{{ AI_LEAD }}</p>
+        <p class="work__lead work__lead--wide">
+          {{ AI_LEAD.before }}<a class="work__link" :href="AGENT_BASE.url">{{ AGENT_BASE.name }}</a
+          >{{ AI_LEAD.after }}
+        </p>
         <StageObject class="work__object" shape="pullRequest" />
       </div>
       <AiFlow />
@@ -109,11 +115,15 @@ const FlowBackdrop = defineAsyncComponent(async () => {
     <section class="work__section" aria-labelledby="side-title">
       <h2 id="side-title" class="work__title">{{ SIDE_TITLE }}</h2>
       <ul class="projects">
-        <li v-for="{ name, text, shape, linkLabel, url } in SIDE_PROJECTS" :key="name">
+        <li v-for="{ name, text, shape, links } in SIDE_PROJECTS" :key="name">
           <StageObject class="projects__object" :shape="shape" />
           <h3 class="projects__name">{{ name }}</h3>
           <p class="projects__text">{{ text }}</p>
-          <a class="projects__link" :href="url">{{ linkLabel }} ↗</a>
+          <div class="projects__links">
+            <a v-for="{ label, url } in links" :key="url" class="projects__link" :href="url">
+              {{ label }} ↗
+            </a>
+          </div>
         </li>
       </ul>
     </section>
@@ -230,10 +240,9 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   max-width: var(--width-lead-wide);
 }
 
-.work__intro {
-  display: grid;
-  gap: var(--spacing-12);
-  align-content: start;
+.work__link {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .work__object {
@@ -309,6 +318,12 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   max-width: var(--width-project);
   margin: var(--spacing-5) 0 var(--spacing-6);
   color: var(--color-muted-foreground);
+}
+
+.projects__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-6);
 }
 
 .projects__link {

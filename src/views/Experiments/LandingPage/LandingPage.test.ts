@@ -41,9 +41,23 @@ describe('LandingPage', () => {
     expect(target?.querySelector('h2')).not.toBeNull()
   })
 
+  it.each([
+    { target: 'agent-base', href: 'https://github.com/cnotv/agent-base' },
+    {
+      target: 'the delivery workflows',
+      href: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
+    },
+    {
+      target: 'the Designo preview',
+      href: 'https://design.cnotv.xyz/files/?share=_azGJRUaZd0vhKkjTafE-Iz6vMAe1lwjeTJS7yTgyJo'
+    }
+  ])('links to $target', ({ href }) => {
+    expect(host.querySelector(`a[href="${href}"]`)).not.toBeNull()
+  })
+
   it('describes both diagrams in words', () => {
     // Act
-    const labels = [...host.querySelectorAll('svg[role="img"]')].map((diagram) =>
+    const labels = [...host.querySelectorAll('svg[aria-label]')].map((diagram) =>
       diagram.getAttribute('aria-label')
     )
 

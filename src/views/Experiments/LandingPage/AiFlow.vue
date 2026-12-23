@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { AGENT_BASE } from './config'
+
 const DESCRIPTION =
   'An issue starts Claude Code, which writes the tests and the code, verifies them and opens a pull request. When a check fails, it fixes the code and repeats the checks. The agent-base skills start, start-issue, ui, verify, finish-change and open-pr guide each step.'
 
@@ -18,8 +20,10 @@ const NARROW_STOPS = [
 </script>
 
 <template>
-  <svg class="flow flow--wide" viewBox="-1 0 1202 216" role="img" :aria-label="DESCRIPTION">
-    <text class="flow__stage" x="308" y="22">agent-base</text>
+  <svg class="flow flow--wide" viewBox="-1 0 1202 216" role="group" :aria-label="DESCRIPTION">
+    <a class="flow__link" :href="AGENT_BASE.url">
+      <text class="flow__stage" x="308" y="22">{{ AGENT_BASE.name }}</text>
+    </a>
     <text class="flow__detail" x="466" y="27">my own skillset</text>
     <path
       class="flow__feed"
@@ -45,8 +49,10 @@ const NARROW_STOPS = [
     <text class="flow__stage flow__stage--end" x="1200" y="170">Pull request</text>
   </svg>
 
-  <svg class="flow flow--narrow" viewBox="0 0 335 484" role="img" :aria-label="DESCRIPTION">
-    <text class="flow__stage" x="66" y="20">agent-base</text>
+  <svg class="flow flow--narrow" viewBox="0 0 335 484" role="group" :aria-label="DESCRIPTION">
+    <a class="flow__link" :href="AGENT_BASE.url">
+      <text class="flow__stage" x="66" y="20">{{ AGENT_BASE.name }}</text>
+    </a>
     <text class="flow__detail" x="66" y="52">my own skillset</text>
     <path
       class="flow__line"
