@@ -106,6 +106,16 @@ describe('LandingPage', () => {
     ])
   })
 
+  it('styles the links in the text and in the diagram the same way', () => {
+    // Act
+    const links = [...host.querySelectorAll('.inline-link')].map(({ textContent }) =>
+      textContent?.trim()
+    )
+
+    // Assert
+    expect(links).toEqual(['View the workflows ↗', 'agent-base', 'agent-base', 'agent-base'])
+  })
+
   it('describes both diagrams in words', () => {
     // Act
     const labels = [...host.querySelectorAll('svg[aria-label]')].map((diagram) =>

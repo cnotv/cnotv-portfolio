@@ -69,7 +69,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
       <h2 id="ci-title" class="work__title">{{ CI_TITLE }}</h2>
       <p class="work__lead work__lead--wide">
         {{ CI_LEAD }}
-        <a class="work__link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
+        <a class="inline-link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
       </p>
       <CiFlow />
       <div class="work__split">
@@ -82,7 +82,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
       <h2 id="ai-title" class="work__title">{{ AI_TITLE }}</h2>
       <div class="work__beside work__beside--lead">
         <p class="work__lead work__lead--wide">
-          {{ AI_LEAD.before }}<a class="work__link" :href="AGENT_BASE.url">{{ AGENT_BASE.name }}</a
+          {{ AI_LEAD.before }}<a class="inline-link" :href="AGENT_BASE.url">{{ AGENT_BASE.name }}</a
           >{{ AI_LEAD.after }}
         </p>
         <StageObject class="work__object" shape="pullRequest" />
@@ -152,6 +152,8 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 
   <SiteFooter />
 </template>
+
+<style scoped src="./inlineLink.css"></style>
 
 <style scoped>
 .hero {
@@ -259,11 +261,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 
 .work__lead--wide {
   max-width: var(--width-lead-wide);
-}
-
-.work__link {
-  color: inherit;
-  text-decoration: underline;
 }
 
 .work__object {

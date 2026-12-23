@@ -1,0 +1,6 @@
+/* A link inside running text, in the page or in a diagram. In SVG the class goes on the <text>:
+   an underline is painted with the fill of the element that declares it, and <a> has none. */
+.inline-link {
+  color: inherit;
+  text-decoration: underline;
+}

@@ -30,8 +30,8 @@ const NARROW_STOPS = [
 
 <template>
   <svg class="flow flow--wide" viewBox="-1 0 1202 290" role="group" :aria-label="DESCRIPTION">
-    <a class="flow__link" :href="AGENT_BASE.url">
-      <text class="flow__stage" x="284" y="22">{{ AGENT_BASE.name }}</text>
+    <a :href="AGENT_BASE.url">
+      <text class="flow__stage inline-link" x="284" y="22">{{ AGENT_BASE.name }}</text>
     </a>
     <text class="flow__detail" x="442" y="27">my own skillset</text>
     <path class="flow__feed" d="M284,58 H1064" />
@@ -83,8 +83,8 @@ const NARROW_STOPS = [
   </svg>
 
   <svg class="flow flow--narrow" viewBox="0 0 335 700" role="group" :aria-label="DESCRIPTION">
-    <a class="flow__link" :href="AGENT_BASE.url">
-      <text class="flow__stage" x="66" y="20">{{ AGENT_BASE.name }}</text>
+    <a :href="AGENT_BASE.url">
+      <text class="flow__stage inline-link" x="66" y="20">{{ AGENT_BASE.name }}</text>
     </a>
     <text class="flow__detail" x="66" y="52">my own skillset</text>
     <text class="flow__stage flow__stage--small" x="66" y="104">Chat request</text>
@@ -105,3 +105,4 @@ const NARROW_STOPS = [
 </template>
 
 <style scoped src="./flow.css"></style>
+<style scoped src="./inlineLink.css"></style>
