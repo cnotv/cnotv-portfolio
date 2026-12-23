@@ -128,7 +128,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
             muted
             loop
             playsinline
-            controls
+            :controls="isStill"
             preload="none"
           />
           <h3 class="projects__name">{{ name }}</h3>

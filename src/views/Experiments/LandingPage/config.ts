@@ -49,20 +49,36 @@ export const AI_LEAD = {
 }
 export const AI_STEPS: WorkStep[] = [
   {
+    name: 'Request',
+    text: 'Work starts with a feature request in the chat, or with a Sentry report of an error in production.'
+  },
+  {
+    name: 'Start',
+    text: 'The request is sorted into a workflow. If anything is unclear, the agent asks before going on.'
+  },
+  {
     name: 'Issue',
-    text: 'Every change starts with an issue that defines its purpose and scope, whether it is a planned request or an error reported by Sentry.'
+    text: 'The issue records what and why, and a dedicated branch is created from main.'
   },
   {
-    name: 'Claude Code',
-    text: 'The agent starts from an issue that mentions @claude or from a direct request. It reads the repository rules, then creates a dedicated branch for the issue.'
+    name: 'Design',
+    text: 'Interface changes are drawn in Designo first, in light and dark, before any code is written.'
   },
   {
-    name: 'Test-driven code',
-    text: 'Tests that describe the change are written first, followed by the code that satisfies them. Lint rules enforce typed, functional and documented code.'
+    name: 'Build',
+    text: 'Tests are written first and seen to fail, then the smallest code that passes them. Lint rules enforce typed, functional and documented code.'
   },
   {
-    name: 'Verification',
-    text: 'Before completion, the agent runs the same checks as CI, measures frame rate and draw calls, and reviews the page in a headless browser.'
+    name: 'Draft PR',
+    text: 'A draft pull request opens at the first commit and records the decisions.'
+  },
+  {
+    name: 'Check',
+    text: 'The agent runs the app, looks at screenshots and runs the same checks as CI. Failures are fixed at the root cause.'
+  },
+  {
+    name: 'Ready',
+    text: 'A screenshot, a recording and a manual test are added, the pull request is marked ready, and I merge it.'
   }
 ]
 

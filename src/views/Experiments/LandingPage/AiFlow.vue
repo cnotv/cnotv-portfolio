@@ -2,71 +2,105 @@
 import { AGENT_BASE } from './config'
 
 const DESCRIPTION =
-  'An issue starts Claude Code, which writes the tests and the code, verifies them and opens a pull request. When a check fails, it fixes the code and repeats the checks. The agent-base skills start, start-issue, ui, verify, finish-change and open-pr guide each step.'
+  'A request in the chat or a Sentry report starts the agent, which asks if anything is unclear, writes the issue, draws the design, writes the tests and the code, and opens a draft pull request. When a check fails, it fixes the code and repeats the checks. It then marks the pull request ready to merge. The agent-base skills start, start-issue, ui, open-pr, verify and finish-change guide the steps.'
 
-const WIDE_SKILLS = [
-  { names: ['start', 'start-issue'], x: 326 },
-  { names: ['ui'], x: 634 },
-  { names: ['verify', 'finish-change'], x: 942 },
-  { names: ['open-pr'], x: 1130 }
+const INPUTS = [
+  { name: 'Chat request', y: 130 },
+  { name: 'Sentry report', y: 210 }
 ]
-const WIDE_STOPS = [6, 314, 622, 930]
+const WIDE_STOPS = [
+  { name: 'Start', skills: ['start'], x: 284 },
+  { name: 'Issue', skills: ['start-issue'], x: 414 },
+  { name: 'Design', skills: ['ui'], x: 544 },
+  { name: 'Build', skills: [], x: 674 },
+  { name: 'Draft PR', skills: ['open-pr'], x: 804 },
+  { name: 'Check', skills: ['verify', 'finish-change'], x: 934 },
+  { name: 'Ready', skills: ['open-pr'], x: 1064 }
+]
 const NARROW_STOPS = [
-  { name: 'Issue', skills: '', y: 110 },
-  { name: 'Claude Code', skills: 'start, start-issue', y: 160 },
-  { name: 'Test-driven code', skills: 'ui', y: 246 },
-  { name: 'Verification', skills: 'verify, finish-change', y: 354 }
+  { name: 'Start', skills: 'start, asks if unclear', y: 204 },
+  { name: 'Issue', skills: 'start-issue', y: 274 },
+  { name: 'Design', skills: 'ui', y: 344 },
+  { name: 'Build', skills: 'tests, then code', y: 414 },
+  { name: 'Draft PR', skills: 'open-pr', y: 484 },
+  { name: 'Check', skills: 'verify, finish-change', y: 554 },
+  { name: 'Ready', skills: 'open-pr', y: 624 }
 ]
 </script>
 
 <template>
-  <svg class="flow flow--wide" viewBox="-1 0 1202 216" role="group" :aria-label="DESCRIPTION">
+  <svg class="flow flow--wide" viewBox="-1 0 1202 290" role="group" :aria-label="DESCRIPTION">
     <a class="flow__link" :href="AGENT_BASE.url">
-      <text class="flow__stage" x="308" y="22">{{ AGENT_BASE.name }}</text>
+      <text class="flow__stage" x="284" y="22">{{ AGENT_BASE.name }}</text>
     </a>
-    <text class="flow__detail" x="466" y="27">my own skillset</text>
+    <text class="flow__detail" x="442" y="27">my own skillset</text>
+    <path class="flow__feed" d="M284,58 H1064" />
+    <text
+      v-for="{ name, y } in INPUTS"
+      :key="name"
+      class="flow__stage flow__stage--small"
+      x="0"
+      :y="y"
+    >
+      {{ name }}
+    </text>
     <path
-      class="flow__feed"
-      d="M314,58 H1118 M314,58 V159 M310,154 L314,159 L318,154 M622,58 V159 M618,154 L622,159 L626,154 M930,58 V159 M926,154 L930,159 L934,154 M1118,58 V146 M1114,141 L1118,146 L1122,141"
+      class="flow__line"
+      d="M160,130 C220,130 220,170 278,170 M160,210 C220,210 220,170 278,170"
     />
-    <g v-for="{ names, x } in WIDE_SKILLS" :key="x">
+    <g v-for="({ name, skills, x }, index) in WIDE_STOPS" :key="name">
+      <path
+        v-if="skills.length"
+        class="flow__feed"
+        :d="`M${x},58 V150 M${x - 4},145 L${x},150 L${x + 4},145`"
+      />
       <text
-        v-for="(name, index) in names"
-        :key="name"
+        v-for="(skill, line) in skills"
+        :key="skill"
         class="flow__detail"
-        :x="x"
-        :y="86 + index * 28"
+        :x="x + 8"
+        :y="86 + line * 28"
       >
+        {{ skill }}
+      </text>
+      <circle class="flow__line" :cx="x" cy="170" r="6" />
+      <path
+        class="flow__line"
+        :d="`M${x + 6},170 H${index === WIDE_STOPS.length - 1 ? 1174 : x + 124}`"
+      />
+      <text class="flow__stage flow__stage--small flow__stage--middle" :x="x" y="206">
         {{ name }}
       </text>
     </g>
+    <circle class="flow__end" cx="1180" cy="170" r="6" />
+    <text class="flow__stage flow__stage--small flow__stage--end" x="1200" y="206">Merge</text>
+    <text class="flow__detail flow__detail--middle" x="284" y="236">asks if unclear</text>
     <path
       class="flow__line"
-      d="M12,170 H308 M320,170 H616 M628,170 H924 M936,170 H1020 M1014,165 L1020,170 L1014,175 M930,176 V202 C930,209 925,214 918,214 H634 C627,214 622,209 622,202 V181 M617,187 L622,181 L627,187"
+      d="M934,228 V250 Q934,258 926,258 H682 Q674,258 674,250 V228 M669,234 L674,228 L679,234"
     />
-    <circle v-for="x in WIDE_STOPS" :key="x" class="flow__line" :cx="x" cy="170" r="6" />
-    <text class="flow__detail" x="646" y="195">fix and repeat checks</text>
-    <text class="flow__stage flow__stage--end" x="1200" y="170">Pull request</text>
+    <text class="flow__detail flow__detail--middle" x="804" y="276">fix and repeat checks</text>
   </svg>
 
-  <svg class="flow flow--narrow" viewBox="0 0 335 484" role="group" :aria-label="DESCRIPTION">
+  <svg class="flow flow--narrow" viewBox="0 0 335 700" role="group" :aria-label="DESCRIPTION">
     <a class="flow__link" :href="AGENT_BASE.url">
       <text class="flow__stage" x="66" y="20">{{ AGENT_BASE.name }}</text>
     </a>
     <text class="flow__detail" x="66" y="52">my own skillset</text>
+    <text class="flow__stage flow__stage--small" x="66" y="104">Chat request</text>
+    <text class="flow__stage flow__stage--small" x="66" y="144">Sentry report</text>
     <path
       class="flow__line"
-      d="M37,116 V154 M37,166 V240 M37,252 V348 M37,360 V434 M31,354 H19 C12,354 7,349 7,342 V258 C7,251 12,246 19,246 H26 M20,241 L26,246 L20,251"
+      d="M56,104 C44,104 37,112 37,128 V198 M56,144 C44,144 37,150 37,162 M31,554 H19 C12,554 7,549 7,542 V426 C7,419 12,414 19,414 H26 M20,409 L26,414 L20,419"
     />
     <g v-for="{ name, skills, y } in NARROW_STOPS" :key="name">
       <circle class="flow__line" cx="37" :cy="y" r="6" />
-      <text class="flow__stage" x="66" :y="y">{{ name }}</text>
-      <text v-if="skills" class="flow__detail" x="66" :y="y + 32">{{ skills }}</text>
+      <path class="flow__line" :d="`M37,${y + 6} V${y + 64}`" />
+      <text class="flow__stage flow__stage--small" x="66" :y="y">{{ name }}</text>
+      <text class="flow__detail" x="66" :y="y + 28">{{ skills }}</text>
     </g>
-    <text class="flow__detail" x="66" y="310">↑ fix and repeat checks</text>
-    <circle class="flow__end" cx="37" cy="440" r="6" />
-    <text class="flow__stage" x="66" y="440">Pull request</text>
-    <text class="flow__detail" x="66" y="472">open-pr</text>
+    <circle class="flow__end" cx="37" cy="694" r="6" />
+    <text class="flow__stage flow__stage--small" x="66" y="694">Merge</text>
   </svg>
 </template>
 
