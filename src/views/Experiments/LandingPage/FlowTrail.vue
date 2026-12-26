@@ -4,8 +4,6 @@ import { stepState } from './stepPlayback'
 import type { StepPlayback, TrailStretch } from './types'
 
 interface Properties {
-  /** The diagram's line, drawn once more in green. */
-  path: string
   /** One stretch per step, in order. */
   stretches: TrailStretch[]
   direction: 'across' | 'down'
@@ -18,11 +16,10 @@ const clipId = useId()
 </script>
 
 <template>
-  <!-- Uncovering the line from one side also works where it splits into branches or has gaps. -->
-  <clipPath :id="clipId">
+  <path v-for="{ path, from } in stretches" :key="path + from" class="flow-trail" :d="path" />
+  <!-- Uncovering a line from one side also works where it bends or has gaps. -->
+  <clipPath v-for="({ from, to }, index) in stretches" :id="`${clipId}-${index}`" :key="index">
     <rect
-      v-for="({ from, to }, index) in stretches"
-      :key="from"
       class="flow-trail__stretch"
       :class="`flow-trail__stretch--${direction}`"
       :data-state="stepState(index, playback.explainedCount)"
@@ -36,14 +33,37 @@ const clipId = useId()
       }"
     />
   </clipPath>
-  <path class="flow-trail" :d="path" :clip-path="`url(#${clipId})`" />
+  <g class="flow-trail__done">
+    <g v-for="({ path }, index) in stretches" :key="index" :clip-path="`url(#${clipId}-${index})`">
+      <path class="flow-trail__face" :d="path" />
+      <path class="flow-trail__edge" :d="path" />
+    </g>
+  </g>
 </template>
 
 <style scoped>
-.flow-trail {
+.flow-trail,
+.flow-trail__face,
+.flow-trail__edge {
   fill: none;
+  stroke: var(--color-foreground);
+  stroke-width: var(--stroke-flow);
+}
+
+.flow-trail__done {
+  filter: var(--shadow-flow);
+}
+
+.flow-trail__face {
   stroke: var(--color-done);
   stroke-width: var(--stroke-flow-trail);
+}
+
+/* Light catches the upper left edge, so the flat line reads as a shallow tube. */
+.flow-trail__edge {
+  stroke: var(--color-done-edge);
+  stroke-width: var(--stroke-flow-edge);
+  transform: translate(-1px, -1px);
 }
 
 .flow-trail__stretch {

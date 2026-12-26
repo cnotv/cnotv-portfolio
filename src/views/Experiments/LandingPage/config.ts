@@ -1,4 +1,4 @@
-import type { ObjectLook, ObjectShape, SideProject, WorkStep } from './types'
+import type { ObjectLook, ObjectShape, PhaseStep, SideProject, WorkStep } from './types'
 
 export const OWNER_NAME = ['Giuseppe', 'Leo']
 export const OWNER_ROLE = 'Senior Web Developer'
@@ -15,27 +15,108 @@ export const HERO_PHOTO = {
 
 export const CI_TITLE = 'Continuous delivery'
 export const CI_LEAD =
-  'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence.'
+  'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence. Quality assurance is part of the same pipeline.'
 export const CI_LINK = {
   label: 'View the workflows',
   url: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
 }
-export const CI_STEPS: WorkStep[] = [
+/** The checks of a pull request, which are the quality assurance, played one by one. */
+export const CI_CHECKS: PhaseStep[] = [
   {
-    name: 'Checks',
-    text: 'GitHub Actions validates every pull request, and Lighthouse scores performance, SEO and accessibility. The container image is also built, without being published, so that build failures surface before deployment.'
+    name: 'Static analysis',
+    text: 'ESLint, Stylelint, Prettier and TypeScript run on every commit and again on the pull request. Where no existing rule catches a mistake, I write one, such as a rule against allocating memory in an animation loop.',
+    image: {
+      src: '/workflow/static-analysis.webp',
+      alt: 'A lint rule marking an allocation inside an animation loop'
+    }
   },
   {
+    name: 'Unit tests',
+    text: 'Vitest and Jest cover the logic and its edge cases. The tests are written before the code, run before every push and run again in the pipeline.',
+    image: {
+      src: '/workflow/unit-tests.webp',
+      alt: 'The unit tests of this page passing in a terminal'
+    }
+  },
+  {
+    name: 'End to end tests',
+    text: 'Playwright and Cypress open the application in a real browser and follow the paths that its users take.',
+    image: {
+      src: '/workflow/end-to-end-tests.webp',
+      alt: 'A test moving the pointer over this page to a link'
+    }
+  },
+  {
+    name: 'Visual regression',
+    text: 'Storybook shows each component on its own and in each of its states, so an unintended change in appearance is noticed before it is merged.',
+    image: {
+      src: '/workflow/visual-regression.webp',
+      alt: 'A button before and after a change, with the difference marked'
+    }
+  },
+  {
+    name: 'Dependencies',
+    text: 'Production packages are audited for known vulnerabilities, and Knip reports code and packages that are no longer used.',
+    image: {
+      src: '/workflow/dependencies.webp',
+      alt: 'The packages of this page and the commands that check them'
+    }
+  },
+  {
+    name: 'Lighthouse',
+    text: 'Lighthouse scores performance, accessibility, best practices and SEO on every pull request.',
+    image: {
+      src: '/workflow/lighthouse.webp',
+      alt: 'Four gauges for performance, accessibility, best practices and SEO'
+    }
+  },
+  {
+    name: 'Container image',
+    text: 'The container image is built without being published, so that build failures surface before deployment.',
+    image: {
+      src: '/workflow/container-image.webp',
+      alt: 'The Dockerfile that builds this page and serves it with Caddy'
+    }
+  },
+  {
+    name: 'Preview',
+    text: 'Every pull request comes with a preview deployment, a screenshot, a recording and the steps to try by hand. I review it before it is merged.',
+    image: {
+      src: '/workflow/preview.webp',
+      alt: 'A preview of this page on a desktop and on a phone'
+    }
+  }
+]
+/** What happens to a pull request that passed them. */
+export const CI_STAGES: PhaseStep[] = [
+  {
     name: 'Merge',
-    text: 'The main branch accepts only changes that are up to date and have passed every check. Each merge triggers a deployment.'
+    text: 'The main branch accepts only changes that are up to date and have passed every check. Each merge triggers a deployment.',
+    image: {
+      src: '/workflow/merge.webp',
+      alt: 'A pull request with every check passed, merged into main'
+    }
   },
   {
     name: 'Image',
-    text: 'The tests run again before the site is built into a container image and its source maps are uploaded to Sentry. Build secrets are mounted for that step only and never stored in the image.'
+    text: 'The tests run again before the site is built into a container image and its source maps are uploaded to Sentry. Build secrets are mounted for that step only and never stored in the image.',
+    image: { src: '/workflow/image.webp', alt: 'The steps that build and push the container image' }
   },
   {
     name: 'Deploy',
-    text: 'The workflow connects to the server over SSH, pulls the new image and recreates the container. Lighthouse then audits the live page.'
+    text: 'The workflow connects to the server over SSH, pulls the new image and recreates the container. Lighthouse then audits the live page.',
+    image: {
+      src: '/workflow/deploy.webp',
+      alt: 'The commands that put the new image on the server'
+    }
+  },
+  {
+    name: 'Monitoring',
+    text: 'Sentry links each production error to the release that introduced it, with readable stack traces from the source maps. New errors trigger an alert that opens an issue for the agent to resolve.',
+    image: {
+      src: '/workflow/error-monitoring.webp',
+      alt: 'An example error with its stack trace, its release and its alert'
+    }
   }
 ]
 
@@ -47,38 +128,52 @@ export const AI_LEAD = {
   after:
     ', my own set of rules and skills, which lets an agent deliver consistent results from a short brief.'
 }
-export const AI_STEPS: WorkStep[] = [
+export const AI_STEPS: PhaseStep[] = [
   {
     name: 'Request',
-    text: 'Work starts with a feature request in the chat, or with a Sentry report of an error in production.'
+    text: 'Work starts with a feature request in the chat, or with a Sentry report of an error in production.',
+    image: {
+      src: '/workflow/request.webp',
+      alt: 'A chat request, its answer and a report from Sentry'
+    }
   },
   {
     name: 'Start',
-    text: 'The request is sorted into a workflow. If anything is unclear, the agent asks before going on.'
+    text: 'The request is sorted into a workflow. If anything is unclear, the agent asks before going on.',
+    image: { src: '/workflow/start.webp', alt: 'The kinds of workflow a request is sorted into' }
   },
   {
     name: 'Issue',
-    text: 'The issue records what and why, and a dedicated branch is created from main.'
+    text: 'The issue records what and why, and a dedicated branch is created from main.',
+    image: { src: '/workflow/issue.webp', alt: 'An issue with its goal and its branch' }
   },
   {
     name: 'Design',
-    text: 'Interface changes are drawn in Designo first, in light and dark, before any code is written.'
+    text: 'Interface changes are drawn in Designo first, in light and dark, before any code is written.',
+    image: { src: '/workflow/design.webp', alt: 'This page being drawn in Designo' }
   },
   {
     name: 'Build',
-    text: 'Tests are written first and seen to fail, then the smallest code that passes them. Lint rules enforce typed, functional and documented code.'
+    text: 'Tests are written first and seen to fail, then the smallest code that passes them. Lint rules enforce typed, functional and documented code.',
+    image: { src: '/workflow/build.webp', alt: 'A test of this page, written before its code' }
   },
   {
     name: 'Draft PR',
-    text: 'A draft pull request opens at the first commit and records the decisions.'
+    text: 'A draft pull request opens at the first commit and records the decisions.',
+    image: { src: '/workflow/draft-pr.webp', alt: 'A draft pull request with its sections' }
   },
   {
     name: 'Check',
-    text: 'The agent runs the app, looks at screenshots and runs the same checks as CI. Failures are fixed at the root cause.'
+    text: 'The agent runs the app, looks at screenshots and runs the same checks as CI. Failures are fixed at the root cause.',
+    image: { src: '/workflow/check.webp', alt: 'The checks the agent runs before it hands over' }
   },
   {
     name: 'Ready',
-    text: 'A screenshot, a recording and a manual test are added, the pull request is marked ready, and I merge it.'
+    text: 'A screenshot, a recording and a manual test are added, the pull request is marked ready, and I merge it.',
+    image: {
+      src: '/workflow/ready.webp',
+      alt: 'The evidence on a pull request that is ready for review'
+    }
   }
 ]
 
@@ -88,45 +183,13 @@ export const STEP_WORDS_PER_SECOND = 4
 /** The steps play while they cross the middle half of the screen, as an observer's root margin. */
 export const STEP_PLAY_AREA = '-25% 0px'
 
-export const QUALITY_TITLE = 'Quality assurance'
-export const QUALITY_CHECKS: WorkStep[] = [
-  {
-    name: 'Static analysis',
-    text: 'ESLint, Stylelint, Prettier and TypeScript run on every commit and again on the pull request. Where no existing rule catches a mistake, I write one, such as a rule against allocating memory in an animation loop.'
-  },
-  {
-    name: 'Unit tests',
-    text: 'Vitest and Jest cover the logic and its edge cases. The tests are written before the code, run before every push and run again in the pipeline.'
-  },
-  {
-    name: 'End to end tests',
-    text: 'Playwright and Cypress open the application in a real browser and follow the paths that its users take.'
-  },
-  {
-    name: 'Visual regression',
-    text: 'Storybook shows each component on its own and in each of its states, so an unintended change in appearance is noticed before it is merged.'
-  },
-  {
-    name: 'Dependencies',
-    text: 'Production packages are audited for known vulnerabilities, and Knip reports code and packages that are no longer used.'
-  },
-  {
-    name: 'Manual review',
-    text: 'Every pull request lists the steps to try by hand, the expected result and what has not been tested, next to a screenshot and a recording. I review it before it is merged.'
-  },
-  {
-    name: 'Error monitoring',
-    text: 'Sentry links each production error to the release that introduced it, with readable stack traces from the source maps. New errors trigger an alert that opens an issue for the agent to resolve.'
-  }
-]
-
 export const REACH_TITLE = ['Performance, SEO', 'and accessibility']
 export const REACH_LEAD =
   'All three are considered from the start of a project and measured with Lighthouse on every pull request.'
 export const REACH_STEPS: WorkStep[] = [
   {
     name: 'Performance',
-    text: 'Text and images are prioritised, and 3D content loads afterwards. Images are sized for each screen, and a size budget prevents changes that would make the page too heavy.'
+    text: 'Images are sized for each screen, and a size budget prevents changes that would make the page too heavy.'
   },
   {
     name: 'SEO',
@@ -188,18 +251,13 @@ export const FLOW_SPEED = 0.2
 export const LOGO_MODEL = '/cnotv.glb'
 /** The sphere each object fits in and the angle it rests at. */
 export const OBJECT_LOOKS: Record<ObjectShape, ObjectLook> = {
-  logo: { radius: 0.58, rest: { yaw: 0, pitch: 0 } },
-  containers: { radius: 0.5, rest: { yaw: -0.6, pitch: 0.4 } },
-  pullRequest: { radius: 0.46, rest: { yaw: -0.45, pitch: 0.12 } },
-  beetle: { radius: 0.5, rest: { yaw: 0.35, pitch: -0.55 } },
-  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 } }
+  logo: { radius: 0.58, rest: { yaw: 0, pitch: 0 }, shade: 0.1, footShadow: 0.5 },
+  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 }, shade: 0.34, footShadow: 0 }
 }
 export const OBJECT_BRIGHTNESS = { light: 1, dark: 0.86 }
 export const OBJECT_MAX_PIXEL_RATIO = 2
 
 export const OBJECT_TURN_RANGE = { yaw: 0.4, pitch: 0.2 }
-/** How far an object turns sideways over one screen of scrolling, in radians. */
-export const OBJECT_SCROLL_YAW = 1.4
 export const OBJECT_SWAY = { yaw: 0.1, speed: 0.5 }
 /** How quickly an object catches up with the pointer; higher is snappier. */
 export const OBJECT_DAMPING = 3

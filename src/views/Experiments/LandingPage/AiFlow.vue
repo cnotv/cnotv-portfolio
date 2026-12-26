@@ -2,8 +2,7 @@
 import { AGENT_BASE } from './config'
 import FlowNode from './FlowNode.vue'
 import FlowTrail from './FlowTrail.vue'
-import { stepState } from './stepPlayback'
-import type { StepPlayback } from './types'
+import type { StepPlayback, TrailStretch } from './types'
 
 defineProps<{ playback: StepPlayback }>()
 
@@ -34,16 +33,18 @@ const NARROW_STOPS = [
 ]
 
 // The request is the first step and runs through both inputs; each stop is one step after it.
-const WIDE_LINE =
-  'M160,130 C220,130 220,170 278,170 M160,210 C220,210 220,170 278,170 M278,170 H1180'
-const WIDE_STRETCHES = [
-  { from: 150, to: 284 },
-  ...WIDE_STOPS.map(({ x }, index) => ({ from: x, to: WIDE_STOPS[index + 1]?.x ?? 1180 }))
+const WIDE_INPUT = 'M160,130 C220,130 220,170 278,170 M160,210 C220,210 220,170 278,170'
+const WIDE_STRETCHES: TrailStretch[] = [
+  { path: WIDE_INPUT, from: 150, to: 284 },
+  ...WIDE_STOPS.map(({ x }, index) => {
+    const to = WIDE_STOPS[index + 1]?.x ?? 1180
+    return { path: `M${x},170 H${to}`, from: x, to }
+  })
 ]
-const NARROW_LINE = 'M56,104 C44,104 37,112 37,128 V694 M56,144 C44,144 37,150 37,162'
-const NARROW_STRETCHES = [
-  { from: 100, to: 204 },
-  ...NARROW_STOPS.map(({ y }) => ({ from: y, to: y + 70 }))
+const NARROW_INPUT = 'M56,104 C44,104 37,112 37,128 V204 M56,144 C44,144 37,150 37,162'
+const NARROW_STRETCHES: TrailStretch[] = [
+  { path: NARROW_INPUT, from: 95, to: 204 },
+  ...NARROW_STOPS.map(({ y }) => ({ path: `M37,${y} V${y + 70}`, from: y, to: y + 70 }))
 ]
 </script>
 
@@ -52,7 +53,7 @@ const NARROW_STRETCHES = [
     <a :href="AGENT_BASE.url">
       <text class="flow__stage inline-link" x="284" y="22">{{ AGENT_BASE.name }}</text>
     </a>
-    <text class="flow__detail" x="442" y="27">my own skillset</text>
+    <text class="flow__detail" x="442" y="27">custom skillset</text>
     <path class="flow__feed" d="M284,58 H1064" />
     <text
       v-for="{ name, y } in INPUTS"
@@ -63,20 +64,15 @@ const NARROW_STRETCHES = [
     >
       {{ name }}
     </text>
-    <path class="flow__line" :d="WIDE_LINE" />
-    <FlowTrail
-      :path="WIDE_LINE"
-      :stretches="WIDE_STRETCHES"
-      direction="across"
-      :playback="playback"
-    />
+    <FlowTrail :stretches="WIDE_STRETCHES" direction="across" :playback="playback" />
     <FlowNode
       v-for="{ name, y } in INPUTS"
       :key="`${name} stop`"
       :x="162"
       :y="y"
-      :state="stepState(0, playback.explainedCount)"
-      :is-running="playback.isRunning"
+      :step="0"
+      label="Request"
+      :playback="playback"
     />
     <g v-for="({ name, skills, x }, index) in WIDE_STOPS" :key="name">
       <path
@@ -93,23 +89,12 @@ const NARROW_STRETCHES = [
       >
         {{ skill }}
       </text>
-      <FlowNode
-        :x="x"
-        :y="170"
-        :state="stepState(index + 1, playback.explainedCount)"
-        :is-running="playback.isRunning"
-      />
+      <FlowNode :x="x" :y="170" :step="index + 1" :label="name" :playback="playback" />
       <text class="flow__stage flow__stage--small flow__stage--middle" :x="x" y="206">
         {{ name }}
       </text>
     </g>
-    <FlowNode
-      :x="1180"
-      :y="170"
-      :state="playback.explainedCount > WIDE_STOPS.length ? 'explained' : 'waiting'"
-      :is-running="playback.isRunning"
-      is-end
-    />
+    <FlowNode :x="1180" :y="170" :step="WIDE_STOPS.length + 1" :playback="playback" is-end />
     <text class="flow__stage flow__stage--small flow__stage--end" x="1200" y="206">Merge</text>
     <text class="flow__detail flow__detail--middle" x="284" y="236">asks if unclear</text>
     <path
@@ -123,45 +108,29 @@ const NARROW_STRETCHES = [
     <a :href="AGENT_BASE.url">
       <text class="flow__stage inline-link" x="66" y="20">{{ AGENT_BASE.name }}</text>
     </a>
-    <text class="flow__detail" x="66" y="52">my own skillset</text>
+    <text class="flow__detail" x="66" y="52">custom skillset</text>
     <text class="flow__stage flow__stage--small" x="80" y="104">Chat request</text>
     <text class="flow__stage flow__stage--small" x="80" y="144">Sentry report</text>
-    <path class="flow__line" :d="NARROW_LINE" />
-    <FlowTrail
-      :path="NARROW_LINE"
-      :stretches="NARROW_STRETCHES"
-      direction="down"
-      :playback="playback"
-    />
+    <FlowTrail :stretches="NARROW_STRETCHES" direction="down" :playback="playback" />
     <FlowNode
       v-for="y in [104, 144]"
       :key="y"
       :x="61"
       :y="y"
-      :state="stepState(0, playback.explainedCount)"
-      :is-running="playback.isRunning"
+      :step="0"
+      label="Request"
+      :playback="playback"
     />
     <path
       class="flow__line"
       d="M31,554 H19 C12,554 7,549 7,542 V426 C7,419 12,414 19,414 H25 M19,409 L25,414 L19,419"
     />
     <g v-for="({ name, skills, y }, index) in NARROW_STOPS" :key="name">
-      <FlowNode
-        :x="37"
-        :y="y"
-        :state="stepState(index + 1, playback.explainedCount)"
-        :is-running="playback.isRunning"
-      />
+      <FlowNode :x="37" :y="y" :step="index + 1" :label="name" :playback="playback" />
       <text class="flow__stage flow__stage--small" x="66" :y="y">{{ name }}</text>
       <text class="flow__detail" x="66" :y="y + 28">{{ skills }}</text>
     </g>
-    <FlowNode
-      :x="37"
-      :y="694"
-      :state="playback.explainedCount > NARROW_STOPS.length ? 'explained' : 'waiting'"
-      :is-running="playback.isRunning"
-      is-end
-    />
+    <FlowNode :x="37" :y="694" :step="NARROW_STOPS.length + 1" :playback="playback" is-end />
     <text class="flow__stage flow__stage--small" x="66" y="694">Merge</text>
   </svg>
 </template>

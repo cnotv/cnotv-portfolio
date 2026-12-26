@@ -9,7 +9,7 @@ import {
 } from './config'
 import { OBJECT_FRAGMENT_SHADER, OBJECT_VERTEX_SHADER } from './objectShader'
 import { fitShape, SHAPE_BUILDERS } from './objectShapes'
-import type { ObjectShape, ObjectStage } from './types'
+import type { ObjectLook, ObjectShape, ObjectStage } from './types'
 
 const modelLoader = new GLTFLoader()
 
@@ -39,12 +39,15 @@ const returnRenderer = (): void => {
 }
 
 // A material of its own: Three.js's full ones block a phone for seconds while they compile.
-const createMaterial = (): THREE.ShaderMaterial =>
+const createMaterial = ({ shade, footShadow, radius }: ObjectLook): THREE.ShaderMaterial =>
   new THREE.ShaderMaterial({
     vertexShader: OBJECT_VERTEX_SHADER,
     fragmentShader: OBJECT_FRAGMENT_SHADER,
     uniforms: {
-      brightness: { value: OBJECT_BRIGHTNESS.light }
+      brightness: { value: OBJECT_BRIGHTNESS.light },
+      shade: { value: shade },
+      footShadow: { value: footShadow },
+      radius: { value: radius }
     }
   })
 
@@ -58,9 +61,10 @@ export const createObjectStage = async (
   canvas: HTMLCanvasElement,
   shape: ObjectShape
 ): Promise<ObjectStage> => {
-  const { radius, rest } = OBJECT_LOOKS[shape]
+  const look = OBJECT_LOOKS[shape]
+  const { radius, rest } = look
   const geometry = fitShape(shape === 'logo' ? await loadLogo() : SHAPE_BUILDERS[shape](), radius)
-  const material = createMaterial()
+  const material = createMaterial(look)
   const mesh = new THREE.Mesh(geometry, material)
   mesh.rotation.set(rest.pitch, rest.yaw, 0)
   const scene = new THREE.Scene()

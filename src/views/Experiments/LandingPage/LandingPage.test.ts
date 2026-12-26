@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { createApp } from 'vue'
 import type { App } from 'vue'
 import router from '@/router'
-import { AI_STEPS, CI_STEPS } from './config'
+import { AI_STEPS, CI_CHECKS, CI_STAGES } from './config'
 import LandingPage from './LandingPage.vue'
 
 const host = document.createElement('div')
@@ -109,7 +109,10 @@ describe('LandingPage', () => {
 
   it('has a heading and a text for every step, whichever one is showing', () => {
     // Arrange
-    const steps = [...CI_STEPS, ...AI_STEPS]
+    const steps = [...CI_CHECKS, ...CI_STAGES, ...AI_STEPS].map(({ name, text }) => ({
+      name,
+      text
+    }))
 
     // Act
     const played = [...host.querySelectorAll('.step-player li')].map((step) => ({

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { WorkStep } from './types'
+import type { PhaseStep, WorkStep } from './types'
 
 interface Properties {
-  steps: WorkStep[]
-  /** Two columns sit beside a text; three or four span the page. */
-  columns: 2 | 3 | 4
+  steps: (WorkStep | PhaseStep)[]
+  columns: 3 | 4
 }
 
 defineProps<Properties>()
@@ -12,9 +11,18 @@ defineProps<Properties>()
 
 <template>
   <ol class="step-list" :class="`step-list--${columns}`">
-    <li v-for="{ name, text } in steps" :key="name">
-      <h3 class="step-list__name">{{ name }}</h3>
-      <p class="step-list__text">{{ text }}</p>
+    <li v-for="step in steps" :key="step.name">
+      <img
+        v-if="'image' in step"
+        class="step-list__image"
+        :src="step.image.src"
+        :alt="step.image.alt"
+        width="1200"
+        height="900"
+        loading="lazy"
+      />
+      <h3 class="step-list__name">{{ step.name }}</h3>
+      <p class="step-list__text">{{ step.text }}</p>
     </li>
   </ol>
 </template>
@@ -27,11 +35,6 @@ defineProps<Properties>()
   list-style: none;
 }
 
-.step-list--2 {
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--width-step), 100%), 1fr));
-  gap: var(--spacing-24) var(--spacing-12);
-}
-
 .step-list--3 {
   grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-12);
@@ -40,6 +43,12 @@ defineProps<Properties>()
 .step-list--4 {
   grid-template-columns: repeat(4, 1fr);
   gap: var(--spacing-8);
+}
+
+.step-list__image {
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--spacing-3);
 }
 
 .step-list__name {
@@ -56,7 +65,6 @@ defineProps<Properties>()
 }
 
 @media (width < 900px) {
-  .step-list--2,
   .step-list--3,
   .step-list--4 {
     grid-template-columns: repeat(auto-fit, minmax(min(var(--width-step), 100%), 1fr));

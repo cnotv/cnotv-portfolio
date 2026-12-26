@@ -4,19 +4,28 @@ export interface WorkStep {
   text: string
 }
 
+/** A step of a workflow that plays, with a picture of it. */
+export interface PhaseStep extends WorkStep {
+  image: { src: string; alt: string }
+}
+
 /** Where a step stands while its workflow plays. */
 export type StepState = 'explained' | 'current' | 'waiting'
 
 /** How far a workflow has played, for its diagram to draw. */
 export interface StepPlayback {
+  stepCount: number
   explainedCount: number
   isRunning: boolean
   /** How long the current step is explained for. */
   seconds: number
+  /** Goes to a step. Missing when nothing plays, because every step then shows at once. */
+  pick?: (step: number) => void
 }
 
-/** The part of a diagram's line that belongs to one step, along the way the line runs. */
+/** The part of a diagram's line that belongs to one step, and where it starts and ends. */
 export interface TrailStretch {
+  path: string
   from: number
   to: number
 }
@@ -40,7 +49,7 @@ export interface ObjectTurn {
 }
 
 /** The objects that are generated in code. */
-export type BuiltShape = 'containers' | 'pullRequest' | 'beetle' | 'lighthouse'
+export type BuiltShape = 'lighthouse'
 
 /** Every object the page can show. */
 export type ObjectShape = 'logo' | BuiltShape
@@ -49,6 +58,10 @@ export type ObjectShape = 'logo' | BuiltShape
 export interface ObjectLook {
   radius: number
   rest: ObjectTurn
+  /** How bright the side away from the light stays, from 0 to 1. */
+  shade: number
+  /** How much darker the object gets towards its foot, from 0 to 1. */
+  footShadow: number
 }
 
 /** An object's scene, ready to draw into its canvas. */

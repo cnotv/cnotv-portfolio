@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { getObjectTurn, getScrolledScreens } from './objectTurn'
+import { getObjectTurn } from './objectTurn'
 import { OBJECT_DAMPING, OBJECT_LONGEST_STEP, OBJECT_LOOKS } from './config'
 import { pageLoaded } from '@/utils/pageLoaded'
 import type { ObjectShape, ObjectStage, PointerPosition } from './types'
@@ -54,11 +54,8 @@ const animate = (element: HTMLElement, stage: ObjectStage): void => {
   const drawFrame = (now: number): void => {
     const elapsed = Math.min((now - lastFrameAt) / 1000, OBJECT_LONGEST_STEP)
     lastFrameAt = now
-    const { scrollY, innerHeight } = window
-    const { top, height } = element.getBoundingClientRect()
-    const scrolledScreens = getScrolledScreens(top + height / 2 + scrollY, scrollY, innerHeight)
     stage.draw(
-      getObjectTurn(rest, pointer, (now - startedAt) / 1000, scrolledScreens),
+      getObjectTurn(rest, pointer, (now - startedAt) / 1000),
       1 - Math.exp(-OBJECT_DAMPING * elapsed)
     )
     frame = requestAnimationFrame(drawFrame)
