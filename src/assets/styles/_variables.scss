@@ -90,17 +90,16 @@
   --stroke-flow: 1.5;
   --stroke-flow-fine: 1;
   --stroke-flow-trail: 5;
-  --stroke-flow-dot: 2.5;
 
-  // The same rhythm with and without gaps, so a line can shrink into dots
-  --stroke-flow-dots: 0 7;
-  --stroke-flow-undotted: 7 0;
+  // The same rhythm with and without gaps, so a line can break into dashes
+  --stroke-flow-dashes: 5 5;
+  --stroke-flow-unbroken: 10 0;
   --stroke-flow-reveal: 9;
   --stroke-step: 2;
 
   // Motion
   --transition-object: 0.8s ease-out;
-  --transition-dissolve: 0.7s ease-in-out;
+  --transition-break: 0.7s ease-in-out;
   --transition-step: 0.5s ease-out;
 }
 

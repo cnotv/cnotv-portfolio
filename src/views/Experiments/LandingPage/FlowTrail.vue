@@ -62,12 +62,9 @@ const parts = computed(() =>
   stroke-width: var(--stroke-flow-trail);
 }
 
-/* Dashes without length and with round ends are dots. */
 [data-state='current'] .flow-trail__line {
-  stroke-width: var(--stroke-flow-dot);
-  stroke-dasharray: var(--stroke-flow-dots);
-  stroke-linecap: round;
-  animation: flow-trail-dissolve var(--transition-dissolve);
+  stroke-dasharray: var(--stroke-flow-dashes);
+  animation: flow-trail-break var(--transition-break);
 }
 
 /* The paths are written from the stop backwards, so uncovering starts at their end. */
@@ -78,10 +75,9 @@ const parts = computed(() =>
   animation: flow-trail-reveal linear both;
 }
 
-@keyframes flow-trail-dissolve {
+@keyframes flow-trail-break {
   from {
-    stroke-width: var(--stroke-flow);
-    stroke-dasharray: var(--stroke-flow-undotted);
+    stroke-dasharray: var(--stroke-flow-unbroken);
   }
 }
 

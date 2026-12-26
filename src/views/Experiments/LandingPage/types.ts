@@ -24,7 +24,7 @@ export interface StepPlayback {
 
 /**
  * The part of a diagram's line that runs into one step, as one path for each branch of it.
- * Every path is written backwards, from the step: that way the dots of branches that end together
+ * Every path is written backwards, from the step: that way the dashes of branches that end together
  * lie on each other.
  */
 export type TrailStretch = string[]
