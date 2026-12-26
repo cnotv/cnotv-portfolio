@@ -29,7 +29,6 @@ const parts = computed(() =>
     <!-- One path, because separate ones would look bolder where they overlap. -->
     <path class="flow-trail__line" :d="paths.join(' ')" />
     <template v-if="state === 'current'">
-      <!-- The dots stay where they are and a mask uncovers them, so they light up one by one. -->
       <mask :id="maskId" maskUnits="userSpaceOnUse" x="-60" y="-60" width="150%" height="150%">
         <path
           v-for="path in paths"
@@ -43,16 +42,14 @@ const parts = computed(() =>
           }"
         />
       </mask>
-      <g :mask="`url(#${maskId})`">
-        <path class="flow-trail__lit" :d="paths.join(' ')" />
-      </g>
+      <path class="flow-trail__progress" :d="paths.join(' ')" :mask="`url(#${maskId})`" />
     </template>
   </g>
 </template>
 
 <style scoped>
 .flow-trail__line,
-.flow-trail__lit,
+.flow-trail__progress,
 .flow-trail__reveal {
   fill: none;
   stroke: var(--color-foreground);
@@ -60,21 +57,17 @@ const parts = computed(() =>
 }
 
 [data-state='explained'] .flow-trail__line,
-.flow-trail__lit {
+.flow-trail__progress {
   stroke: var(--color-done);
   stroke-width: var(--stroke-flow-trail);
 }
 
 /* Dashes without length and with round ends are dots. */
-[data-state='current'] .flow-trail__line,
-.flow-trail__lit {
+[data-state='current'] .flow-trail__line {
+  stroke-width: var(--stroke-flow-dot);
   stroke-dasharray: var(--stroke-flow-dots);
   stroke-linecap: round;
-}
-
-[data-state='current'] .flow-trail__line {
-  stroke: var(--color-border);
-  stroke-width: var(--stroke-flow-trail);
+  animation: flow-trail-dissolve var(--transition-dissolve);
 }
 
 /* The paths are written from the stop backwards, so uncovering starts at their end. */
@@ -85,13 +78,20 @@ const parts = computed(() =>
   animation: flow-trail-reveal linear both;
 }
 
+@keyframes flow-trail-dissolve {
+  from {
+    stroke-width: var(--stroke-flow);
+    stroke-dasharray: var(--stroke-flow-undotted);
+  }
+}
+
 @keyframes flow-trail-reveal {
   from {
-    stroke-dashoffset: -1;
+    stroke-dashoffset: 1;
   }
 
   to {
-    stroke-dashoffset: 0;
+    stroke-dashoffset: 2;
   }
 }
 </style>
