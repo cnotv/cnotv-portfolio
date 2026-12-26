@@ -70,13 +70,6 @@ const pickStop = (label: string, event: Event = new Event('click')): Promise<voi
   host.querySelector(`svg.flow--wide [aria-label="${label}"]`)?.dispatchEvent(event)
   return nextTick()
 }
-const press = (label: string): Promise<void> => {
-  const button = [...host.querySelectorAll('button')].find(
-    ({ textContent }) => textContent?.trim() === label
-  )
-  button?.click()
-  return nextTick()
-}
 const isLoading = (): boolean =>
   host.querySelector<HTMLElement>('li[data-state="current"]')?.style.animationPlayState ===
   'running'
@@ -168,25 +161,15 @@ describe('StepPlayer', () => {
     expect(images).toEqual(STEPS.map(({ image }) => image))
   })
 
-  it('loads only while it is on screen and not paused', async () => {
+  it('loads only while it is on screen', async () => {
     // Act
     const beforeScroll = isLoading()
     await scrollIntoView(true)
     const onScreen = isLoading()
-    await press('Pause')
-    const paused = isLoading()
-    await press('Play')
-    const resumed = isLoading()
     await scrollIntoView(false)
 
     // Assert
-    expect([beforeScroll, onScreen, paused, resumed, isLoading()]).toEqual([
-      false,
-      true,
-      false,
-      true,
-      false
-    ])
+    expect([beforeScroll, onScreen, isLoading()]).toEqual([false, true, false])
   })
 })
 

@@ -177,9 +177,9 @@ export const AI_STEPS: PhaseStep[] = [
   }
 ]
 
-/** Reading time of an explanation: a moment to notice it, then its words at a calm pace. */
-export const STEP_SETTLE_SECONDS = 2
-export const STEP_WORDS_PER_SECOND = 4
+/** Reading time of an explanation: a moment to notice it, then its words at a brisk pace. */
+export const STEP_SETTLE_SECONDS = 1.6
+export const STEP_WORDS_PER_SECOND = 5
 /** The steps play while they cross the middle half of the screen, as an observer's root margin. */
 export const STEP_PLAY_AREA = '-25% 0px'
 

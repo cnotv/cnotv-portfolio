@@ -47,10 +47,12 @@ const pick = computed(() => (properties.label ? properties.playback.pick : undef
       pathLength="1"
       :style="{ animationPlayState: playback.isRunning ? 'running' : 'paused' }"
     />
-    <template v-if="state === 'explained'">
-      <circle class="flow-node__face" cy="0.9" r="9.3" />
-      <path class="flow-node__check" d="M-4,1 L-1.25,3.75 L4,-2.5" pathLength="1" />
-    </template>
+    <path
+      v-if="state === 'explained'"
+      class="flow-node__check"
+      d="M-4,1 L-1.25,3.75 L4,-2.5"
+      pathLength="1"
+    />
   </g>
 </template>
 
@@ -93,15 +95,9 @@ const pick = computed(() => (properties.label ? properties.playback.pick : undef
   stroke-width: var(--stroke-step);
 }
 
-/* The lit rim shows above the face, and the shadow below it, so a reached stop is a shallow button. */
 [data-state='explained'] .flow-node__stop {
-  fill: var(--color-done-edge);
-  stroke: var(--color-done-edge);
-  filter: var(--shadow-flow);
-}
-
-.flow-node__face {
   fill: var(--color-done);
+  stroke: var(--color-done);
 }
 
 .flow-node__loader,

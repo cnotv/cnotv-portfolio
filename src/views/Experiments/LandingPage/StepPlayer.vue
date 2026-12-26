@@ -22,11 +22,10 @@ const { isBending, prepare, bend } = useImageBend(bendCanvas)
 /** How many steps are explained, which is also the index of the one being explained. */
 const explainedCount = ref(isStill ? properties.steps.length : 0)
 const isOnScreen = ref(false)
-const isPaused = ref(false)
 
 const isFinished = computed(() => explainedCount.value === properties.steps.length)
 const shownIndex = computed(() => Math.min(explainedCount.value, properties.steps.length - 1))
-const isRunning = computed(() => isOnScreen.value && !isPaused.value && !isFinished.value)
+const isRunning = computed(() => isOnScreen.value && !isFinished.value)
 const pick = (step: number): void => {
   explainedCount.value = step
 }
@@ -99,15 +98,6 @@ onUnmounted(() => observer?.disconnect())
         </li>
       </ol>
       <canvas ref="bendCanvas" class="step-player__bend" aria-hidden="true" />
-      <!-- What moves by itself for longer than five seconds has to be stoppable. -->
-      <button
-        class="step-player__control"
-        :class="{ 'step-player__control--done': isFinished }"
-        type="button"
-        @click="isPaused = !isPaused"
-      >
-        {{ isPaused ? 'Play' : 'Pause' }}
-      </button>
     </div>
   </div>
 </template>
@@ -189,33 +179,6 @@ onUnmounted(() => observer?.disconnect())
   opacity: 0;
 }
 
-.step-player__control {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  padding: var(--spacing-1) 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.step-player__control--done {
-  visibility: hidden;
-}
-
-.step-player__control:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-.step-player__control:focus-visible {
-  outline: 2px solid currentcolor;
-  outline-offset: 0.25em;
-}
-
 /* Changes nothing: only its duration and its end matter. */
 @keyframes step-player-clock {
   to {
@@ -245,11 +208,6 @@ onUnmounted(() => observer?.disconnect())
 
   .step-player__text {
     font-size: var(--font-size-body);
-  }
-
-  .step-player__control {
-    position: static;
-    margin-top: var(--spacing-3);
   }
 }
 </style>

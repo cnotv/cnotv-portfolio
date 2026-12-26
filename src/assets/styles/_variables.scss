@@ -9,7 +9,6 @@
   --color-muted-foreground: #56625a;
   --color-border: #d5dcd4;
   --color-done: #1f5a35;
-  --color-done-edge: #7fb391;
   --color-loading: #1f5a35;
   --color-done-foreground: #fff;
 
@@ -93,8 +92,6 @@
   --stroke-flow: 1.5;
   --stroke-flow-fine: 1;
   --stroke-flow-trail: 5;
-  --stroke-flow-edge: 1.25;
-  --shadow-flow: drop-shadow(0 1.5px 1px rgb(13 21 15 / 40%));
   --stroke-step: 2;
 
   // Motion
@@ -109,7 +106,6 @@
     --color-muted-foreground: #a5b2a7;
     --color-border: #2d3a31;
     --color-done: #2c7a49;
-    --color-done-edge: #86c79b;
     --color-loading: #86c79b;
     --color-flow-leaf: #302f16;
     --color-flow-sky: #222d34;

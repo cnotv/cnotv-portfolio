@@ -3,9 +3,9 @@ import { readingSeconds, stepState } from './stepPlayback'
 
 describe('readingSeconds', () => {
   it.each([
-    { words: 4, seconds: 3 },
-    { words: 20, seconds: 7 },
-    { words: 40, seconds: 12 }
+    { words: 4, seconds: 2.4 },
+    { words: 20, seconds: 5.6 },
+    { words: 40, seconds: 9.6 }
   ])('gives a text of $words words $seconds seconds', ({ words, seconds }) => {
     // Arrange
     const text = Array.from({ length: words }, () => 'word').join(' ')
@@ -14,7 +14,7 @@ describe('readingSeconds', () => {
     const result = readingSeconds(text)
 
     // Assert
-    expect(result).toBe(seconds)
+    expect(result).toBeCloseTo(seconds)
   })
 })
 
