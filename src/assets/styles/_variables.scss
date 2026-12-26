@@ -8,6 +8,9 @@
   --color-foreground: #16211a;
   --color-muted-foreground: #56625a;
   --color-border: #d5dcd4;
+  --color-done: #1f5a35;
+  --color-loading: #1f5a35;
+  --color-done-foreground: #fff;
 
   // Tints of the garden photo: sunlit leaves, sky, lawn and path
   --color-flow-leaf: #ebe8bf;
@@ -71,24 +74,33 @@
   --width-hero-logo: clamp(17rem, 36vw, 18rem);
   --height-hero-logo: min(100%, 13rem);
 
-  // Beside the name the logo is as tall as its lowercase letters and stands on the same baseline
-  --width-hero-logo-beside: calc(var(--font-size-name-beside) * 0.99);
-  --height-hero-logo-beside: calc(var(--font-size-name-beside) * 0.716);
-  --spacing-hero-logo-beside: calc(var(--font-size-name-beside) * 0.274) 0 0
-    calc(var(--font-size-name-beside) * 0.38);
+  // Beside the name the logo is as tall as its capital G and stands on the same baseline
+  --width-hero-logo-beside: calc(var(--font-size-name-beside) * 1.66);
+  --height-hero-logo-beside: calc(var(--font-size-name-beside) * 1.2);
+  --spacing-hero-logo-beside: calc(var(--font-size-name-beside) * -0.11) 0 0
+    calc(var(--font-size-name-beside) * 0.3);
+  --shadow-hero-logo: drop-shadow(0 0.2rem 0.15rem rgb(13 21 15 / 60%))
+    drop-shadow(0 0.9rem 1rem rgb(13 21 15 / 70%));
   --position-hero-photo: 50% 50%;
 
   // The 3D objects between the texts, with the same room around them
-  --width-object: clamp(16rem, 28vw, 25rem);
-  --height-object: clamp(14rem, 24vw, 21rem);
 
   // Lines
   --border-line: 1px solid var(--color-border);
   --stroke-flow: 1.5;
   --stroke-flow-fine: 1;
+  --stroke-flow-trail: 5;
+
+  // The same rhythm with and without gaps, so a line can break into dashes
+  --stroke-flow-dashes: 5 5;
+  --stroke-flow-unbroken: 10 0;
+  --stroke-flow-reveal: 9;
+  --stroke-step: 2;
 
   // Motion
   --transition-object: 0.8s ease-out;
+  --transition-break: 0.7s ease-in-out;
+  --transition-step: 0.5s ease-out;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -97,6 +109,8 @@
     --color-foreground: #edf1e9;
     --color-muted-foreground: #a5b2a7;
     --color-border: #2d3a31;
+    --color-done: #2c7a49;
+    --color-loading: #86c79b;
     --color-flow-leaf: #302f16;
     --color-flow-sky: #222d34;
     --color-flow-lawn: #232a16;

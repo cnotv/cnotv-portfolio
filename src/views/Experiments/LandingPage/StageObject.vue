@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { getObjectTurn, getScrolledScreens } from './objectTurn'
-import { OBJECT_DAMPING, OBJECT_LONGEST_STEP, OBJECT_LOOKS } from './config'
+import { getObjectTurn } from './objectTurn'
+import { OBJECT_DAMPING, OBJECT_LONGEST_STEP, OBJECT_LOOK } from './config'
 import { pageLoaded } from '@/utils/pageLoaded'
-import type { ObjectShape, ObjectStage, PointerPosition } from './types'
+import type { ObjectStage, PointerPosition } from './types'
 
-const props = defineProps<{ shape: ObjectShape }>()
-
-const { rest } = OBJECT_LOOKS[props.shape]
+const { rest } = OBJECT_LOOK
 const canvas = ref<HTMLCanvasElement | null>(null)
 const isReady = ref(false)
 
@@ -54,11 +52,8 @@ const animate = (element: HTMLElement, stage: ObjectStage): void => {
   const drawFrame = (now: number): void => {
     const elapsed = Math.min((now - lastFrameAt) / 1000, OBJECT_LONGEST_STEP)
     lastFrameAt = now
-    const { scrollY, innerHeight } = window
-    const { top, height } = element.getBoundingClientRect()
-    const scrolledScreens = getScrolledScreens(top + height / 2 + scrollY, scrollY, innerHeight)
     stage.draw(
-      getObjectTurn(rest, pointer, (now - startedAt) / 1000, scrolledScreens),
+      getObjectTurn(rest, pointer, (now - startedAt) / 1000),
       1 - Math.exp(-OBJECT_DAMPING * elapsed)
     )
     frame = requestAnimationFrame(drawFrame)
@@ -70,13 +65,13 @@ const animate = (element: HTMLElement, stage: ObjectStage): void => {
   })
 }
 
-// Three.js is most of the page's weight, so it loads after the page, and each object is only
+// Three.js is most of the page's weight, so it loads after the page, and the object is only
 // built when it is about to be seen.
 const createStage = async (element: HTMLCanvasElement): Promise<ObjectStage | null> => {
   try {
     await Promise.all([pageLoaded(), comesNear(element)])
     const { createObjectStage } = await import('./objectStage')
-    return await createObjectStage(element, props.shape)
+    return await createObjectStage(element)
   } catch {
     // Decoration only: without WebGL the page is its photo, text and diagrams.
     return null

@@ -4,12 +4,13 @@ import {
   LOGO_MODEL,
   OBJECT_BRIGHTNESS,
   OBJECT_CAMERA,
-  OBJECT_LOOKS,
+  OBJECT_LOOK,
   OBJECT_MAX_PIXEL_RATIO
 } from './config'
+import { fitShape } from './fitShape'
 import { OBJECT_FRAGMENT_SHADER, OBJECT_VERTEX_SHADER } from './objectShader'
-import { fitShape, SHAPE_BUILDERS } from './objectShapes'
-import type { ObjectShape, ObjectStage } from './types'
+import { createCanvasPainter } from './sharedRenderer'
+import type { ObjectLook, ObjectStage } from './types'
 
 const modelLoader = new GLTFLoader()
 
@@ -21,46 +22,28 @@ const loadLogo = async (): Promise<THREE.BufferGeometry> => {
   return mesh.geometry.applyMatrix4(mesh.matrixWorld)
 }
 
-// Browsers only allow a page a few WebGL canvases, so all objects are drawn by one that is never
-// shown, and each copies its picture from there.
-const shared: { renderer: THREE.WebGLRenderer | null; users: number } = { renderer: null, users: 0 }
-
-const borrowRenderer = (): THREE.WebGLRenderer => {
-  shared.renderer ??= new THREE.WebGLRenderer({ antialias: true, alpha: true })
-  shared.users += 1
-  return shared.renderer
-}
-
-const returnRenderer = (): void => {
-  shared.users -= 1
-  if (shared.users > 0) return
-  shared.renderer?.dispose()
-  shared.renderer = null
-}
-
 // A material of its own: Three.js's full ones block a phone for seconds while they compile.
-const createMaterial = (): THREE.ShaderMaterial =>
+const createMaterial = ({ shade, footShadow, radius }: ObjectLook): THREE.ShaderMaterial =>
   new THREE.ShaderMaterial({
     vertexShader: OBJECT_VERTEX_SHADER,
     fragmentShader: OBJECT_FRAGMENT_SHADER,
     uniforms: {
-      brightness: { value: OBJECT_BRIGHTNESS.light }
+      brightness: { value: OBJECT_BRIGHTNESS.light },
+      shade: { value: shade },
+      footShadow: { value: footShadow },
+      radius: { value: radius }
     }
   })
 
 /**
- * Builds an object's scene, to be drawn on a see-through canvas.
+ * Builds the logo's scene, to be drawn on a see-through canvas.
  * @param canvas The canvas to draw into.
- * @param shape Which object to show.
  * @returns The stage. It rejects when WebGL or the logo's model is missing.
  */
-export const createObjectStage = async (
-  canvas: HTMLCanvasElement,
-  shape: ObjectShape
-): Promise<ObjectStage> => {
-  const { radius, rest } = OBJECT_LOOKS[shape]
-  const geometry = fitShape(shape === 'logo' ? await loadLogo() : SHAPE_BUILDERS[shape](), radius)
-  const material = createMaterial()
+export const createObjectStage = async (canvas: HTMLCanvasElement): Promise<ObjectStage> => {
+  const { radius, rest } = OBJECT_LOOK
+  const geometry = fitShape(await loadLogo(), radius)
+  const material = createMaterial(OBJECT_LOOK)
   const mesh = new THREE.Mesh(geometry, material)
   mesh.rotation.set(rest.pitch, rest.yaw, 0)
   const scene = new THREE.Scene()
@@ -70,9 +53,7 @@ export const createObjectStage = async (
   const camera = new THREE.PerspectiveCamera(fieldOfView, 1, near, far)
   camera.position.z = distance
 
-  const renderer = borrowRenderer()
-  const source = renderer.domElement
-  const context = canvas.getContext('2d')
+  const painter = createCanvasPainter(canvas)
 
   return {
     resize: (width, height) => {
@@ -87,24 +68,17 @@ export const createObjectStage = async (
       material.uniforms.brightness.value = isDark ? OBJECT_BRIGHTNESS.dark : OBJECT_BRIGHTNESS.light
     },
     draw: (turn, share) => {
-      const { width, height } = canvas
       mesh.rotation.set(
         THREE.MathUtils.lerp(mesh.rotation.x, turn.pitch, share),
         THREE.MathUtils.lerp(mesh.rotation.y, turn.yaw, share),
         0
       )
-      // The shared canvas only ever grows: resizing it for each object in turn would be slow
-      if (source.width < width || source.height < height)
-        renderer.setSize(Math.max(source.width, width), Math.max(source.height, height), false)
-      renderer.setViewport(0, 0, width, height)
-      renderer.render(scene, camera)
-      context?.clearRect(0, 0, width, height)
-      context?.drawImage(source, 0, source.height - height, width, height, 0, 0, width, height)
+      painter.paint(scene, camera)
     },
     dispose: () => {
       geometry.dispose()
       material.dispose()
-      returnRenderer()
+      painter.release()
     }
   }
 }

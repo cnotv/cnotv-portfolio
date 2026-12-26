@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { createApp } from 'vue'
 import type { App } from 'vue'
 import router from '@/router'
+import { AI_STEPS, CI_CHECKS, CI_REQUEST, CI_STAGES, REACH_STEPS } from './config'
 import LandingPage from './LandingPage.vue'
 
 const host = document.createElement('div')
@@ -92,7 +93,6 @@ describe('LandingPage', () => {
 
     // Assert
     expect(stages).toEqual([
-      'agent-base',
       'Chat request',
       'Sentry report',
       'Start',
@@ -106,14 +106,61 @@ describe('LandingPage', () => {
     ])
   })
 
-  it('styles the links in the text and in the diagram the same way', () => {
+  it('has a heading and a text for every step, whichever one is showing', () => {
+    // Arrange
+    const steps = [CI_REQUEST, ...CI_CHECKS, ...CI_STAGES, ...AI_STEPS].map(({ name, text }) => ({
+      name,
+      text
+    }))
+
+    // Act
+    const played = [...host.querySelectorAll('.step-player li')].map((step) => ({
+      name: step.querySelector('h3')?.textContent?.trim(),
+      text: step.querySelector('p')?.textContent?.trim()
+    }))
+
+    // Assert
+    expect(played).toEqual(steps)
+  })
+
+  it.each(['wide', 'narrow'])('has a stop to pick for every step in the %s diagrams', (drawing) => {
+    // Act
+    const stops = [...host.querySelectorAll(`.flow--${drawing}`)].map((diagram) => [
+      ...new Set(
+        [...diagram.querySelectorAll('.flow-node')].map(
+          (stop) => stop.matches('[role="button"]') && stop.getAttribute('aria-label')
+        )
+      )
+    ])
+
+    // Assert
+    expect(stops).toEqual(
+      [[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES], AI_STEPS].map((steps) =>
+        steps.map(({ name }) => name)
+      )
+    )
+  })
+
+  it('shows a described sample image for performance, SEO and accessibility', () => {
+    // Act
+    const samples = [...host.querySelectorAll('.step-list li')].map((step) => ({
+      name: step.querySelector('h3')?.textContent?.trim(),
+      src: step.querySelector('img')?.getAttribute('src'),
+      alt: step.querySelector('img')?.getAttribute('alt')
+    }))
+
+    // Assert
+    expect(samples).toEqual(REACH_STEPS.map(({ name, image }) => ({ name, ...image })))
+  })
+
+  it('styles the links in the text the same way', () => {
     // Act
     const links = [...host.querySelectorAll('.inline-link')].map(({ textContent }) =>
       textContent?.trim()
     )
 
     // Assert
-    expect(links).toEqual(['View the workflows ↗', 'agent-base', 'agent-base', 'agent-base'])
+    expect(links).toEqual(['View the workflows ↗', 'agent-base'])
   })
 
   it('describes both diagrams in words', () => {

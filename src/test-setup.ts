@@ -1,13 +1,14 @@
 import { vi } from 'vitest'
 
-const resizeObserverMethods = {
+const observerMethods = {
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn()
 }
 
-function ResizeObserverStub(this: Record<string, unknown>) {
-  Object.assign(this, resizeObserverMethods)
+function ObserverStub(this: Record<string, unknown>) {
+  Object.assign(this, observerMethods)
 }
 
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+vi.stubGlobal('ResizeObserver', ObserverStub)
+vi.stubGlobal('IntersectionObserver', ObserverStub)

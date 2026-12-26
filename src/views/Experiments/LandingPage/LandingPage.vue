@@ -4,6 +4,7 @@ import AiFlow from './AiFlow.vue'
 import CiFlow from './CiFlow.vue'
 import StageObject from './StageObject.vue'
 import StepList from './StepList.vue'
+import StepPlayer from './StepPlayer.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import { pageLoaded } from '@/utils/pageLoaded'
 import {
@@ -11,16 +12,16 @@ import {
   AI_LEAD,
   AI_STEPS,
   AI_TITLE,
+  CI_CHECKS,
   CI_LEAD,
   CI_LINK,
-  CI_STEPS,
+  CI_REQUEST,
+  CI_STAGES,
   CI_TITLE,
   HERO_PHOTO,
   OWNER_NAME,
   OWNER_PLACE,
   OWNER_ROLE,
-  QUALITY_CHECKS,
-  QUALITY_TITLE,
   REACH_LEAD,
   REACH_STEPS,
   REACH_TITLE,
@@ -54,7 +55,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         fetchpriority="high"
       />
     </picture>
-    <StageObject class="hero__logo" shape="logo" />
+    <StageObject class="hero__logo" />
     <h1 class="hero__name">
       <span v-for="(part, index) in OWNER_NAME" :key="part">{{ index ? ' ' : '' }}{{ part }}</span>
     </h1>
@@ -71,47 +72,27 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         {{ CI_LEAD }}
         <a class="inline-link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
       </p>
-      <CiFlow />
-      <div class="work__split">
-        <StageObject class="work__object" shape="containers" />
-        <StepList :steps="CI_STEPS" :columns="2" />
-      </div>
+      <StepPlayer :steps="[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]">
+        <template #diagram="{ playback }"><CiFlow :playback="playback" /></template>
+      </StepPlayer>
     </section>
 
     <section class="work__section" aria-labelledby="ai-title">
       <h2 id="ai-title" class="work__title">{{ AI_TITLE }}</h2>
-      <div class="work__beside work__beside--lead">
-        <p class="work__lead work__lead--wide">
-          {{ AI_LEAD.before }}<a class="inline-link" :href="AGENT_BASE.url">{{ AGENT_BASE.name }}</a
-          >{{ AI_LEAD.after }}
-        </p>
-        <StageObject class="work__object" shape="pullRequest" />
-      </div>
-      <AiFlow />
-      <StepList :steps="AI_STEPS" :columns="4" />
-    </section>
-
-    <section class="work__section" aria-labelledby="quality-title">
-      <h2 id="quality-title" class="work__title">{{ QUALITY_TITLE }}</h2>
-      <div class="work__beside">
-        <dl class="checks">
-          <div v-for="{ name, text } in QUALITY_CHECKS" :key="name" class="checks__row">
-            <dt class="checks__name">{{ name }}</dt>
-            <dd class="checks__text">{{ text }}</dd>
-          </div>
-        </dl>
-        <StageObject class="work__object" shape="beetle" />
-      </div>
+      <p class="work__lead work__lead--wide">
+        {{ AI_LEAD.before }}<a class="inline-link" :href="AGENT_BASE.url">{{ AGENT_BASE.name }}</a
+        >{{ AI_LEAD.after }}
+      </p>
+      <StepPlayer :steps="AI_STEPS">
+        <template #diagram="{ playback }"><AiFlow :playback="playback" /></template>
+      </StepPlayer>
     </section>
 
     <section class="work__section" aria-labelledby="reach-title">
       <h2 id="reach-title" class="work__title">
         <span v-for="line in REACH_TITLE" :key="line" class="work__title-line">{{ line }} </span>
       </h2>
-      <div class="work__beside work__beside--lead">
-        <p class="work__lead work__lead--wide">{{ REACH_LEAD }}</p>
-        <StageObject class="work__object" shape="lighthouse" />
-      </div>
+      <p class="work__lead work__lead--wide">{{ REACH_LEAD }}</p>
       <StepList :steps="REACH_STEPS" :columns="3" />
     </section>
 
@@ -195,6 +176,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   width: var(--width-hero-logo);
   max-width: 100%;
   height: var(--height-hero-logo);
+  filter: var(--shadow-hero-logo);
 }
 
 .hero__name {
@@ -263,52 +245,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   max-width: var(--width-lead-wide);
 }
 
-.work__object {
-  width: 100%;
-  max-width: var(--width-object);
-  height: var(--height-object);
-}
-
-.work__beside {
-  display: grid;
-  grid-template-columns: 1fr var(--width-object);
-  gap: var(--spacing-block);
-  align-items: center;
-}
-
-.work__beside--lead {
-  align-items: start;
-  margin-top: calc(var(--spacing-12) - var(--spacing-block));
-}
-
-.work__split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.checks {
-  margin: 0;
-}
-
-.checks__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: baseline;
-  padding: var(--spacing-6) 0;
-  border-top: var(--border-line);
-}
-
-.checks__name {
-  font-family: var(--font-display);
-  font-size: var(--font-size-step);
-  line-height: var(--line-height-display);
-}
-
-.checks__text {
-  margin: 0;
-  color: var(--color-muted-foreground);
-}
-
 .projects {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -375,8 +311,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 }
 
 @media (width < 900px) {
-  .work__beside,
-  .work__split,
   .projects {
     grid-template-columns: 1fr;
     gap: var(--spacing-block);
@@ -399,11 +333,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 
   .hero__name span {
     display: block;
-  }
-
-  .checks__row {
-    grid-template-columns: 1fr;
-    gap: var(--spacing-1);
   }
 }
 </style>
