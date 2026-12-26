@@ -1,11 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { createApp, nextTick } from 'vue'
+import { createApp, h, nextTick } from 'vue'
 import type { App } from 'vue'
+import CiFlow from './CiFlow.vue'
 import StepPlayer from './StepPlayer.vue'
+import type { StepPlayback } from './types'
 
 const STEPS = [
   { name: 'Checks', text: 'Every change is checked.' },
   { name: 'Merge', text: 'The change is merged.' },
+  { name: 'Image', text: 'The image is built.' },
   { name: 'Deploy', text: 'The change goes live.' }
 ]
 
@@ -29,17 +32,30 @@ const mountPlayer = (isStill: boolean): void => {
     })
   )
   host = document.createElement('div')
-  app = createApp(StepPlayer, { steps: STEPS, columns: 2 })
+  app = createApp(() =>
+    h(
+      StepPlayer,
+      { steps: STEPS, columns: 2 },
+      { diagram: ({ playback }: { playback: StepPlayback }) => h(CiFlow, { playback }) }
+    )
+  )
   app.mount(host)
 }
 
 const stepStates = (): (string | undefined)[] =>
   [...host.querySelectorAll('li')].map(({ dataset }) => dataset.state)
 const finishReading = (): Promise<void> => {
-  host
-    .querySelector('[data-state="current"] .step-player__ring')
-    ?.dispatchEvent(new Event('animationend'))
+  host.querySelector('li[data-state="current"]')?.dispatchEvent(new Event('animationend'))
   return nextTick()
+}
+const finishAll = (): Promise<void> =>
+  STEPS.reduce((finished) => finished.then(finishReading), Promise.resolve())
+/** The state of each stretch of the green line, then of the last stop. */
+const diagramStates = (): (string | null | undefined)[] => {
+  const diagram = host.querySelector('svg.flow--wide')
+  const stretches = [...(diagram?.querySelectorAll('clipPath rect') ?? [])]
+  const lastStop = [...(diagram?.querySelectorAll(':scope > g[data-state]') ?? [])].slice(-1)
+  return [...stretches, ...lastStop].map((part) => part.getAttribute('data-state'))
 }
 const press = (label: string): Promise<void> => {
   const button = [...host.querySelectorAll('button')].find(
@@ -48,7 +64,9 @@ const press = (label: string): Promise<void> => {
   button?.click()
   return nextTick()
 }
-const isLoading = (): boolean => host.querySelector('.step-player--running') !== null
+const isLoading = (): boolean =>
+  host.querySelector<HTMLElement>('li[data-state="current"]')?.style.animationPlayState ===
+  'running'
 
 describe('StepPlayer', () => {
   beforeEach(() => mountPlayer(false))
@@ -77,41 +95,53 @@ describe('StepPlayer', () => {
     await finishReading()
 
     // Assert
-    expect(before).toEqual(['current', 'waiting', 'waiting'])
-    expect(stepStates()).toEqual(['explained', 'current', 'waiting'])
+    expect(before).toEqual(['current', 'waiting', 'waiting', 'waiting'])
+    expect(stepStates()).toEqual(['explained', 'current', 'waiting', 'waiting'])
   })
 
   it('ends with every step checked off and the last explanation showing', async () => {
     // Act
-    await finishReading()
-    await finishReading()
-    await finishReading()
+    await finishAll()
 
     // Assert
-    expect(stepStates()).toEqual(['explained', 'explained', 'explained'])
-    expect(host.querySelector('.step-player__text--shown')?.textContent).toBe(STEPS[2].text)
+    expect(stepStates()).toEqual(['explained', 'explained', 'explained', 'explained'])
+    expect(host.querySelector('.step-player__step--shown p')?.textContent).toBe(STEPS[3].text)
   })
 
   it('starts over on replay', async () => {
     // Arrange
-    await finishReading()
-    await finishReading()
-    await finishReading()
+    await finishAll()
 
     // Act
     await press('Replay')
 
     // Assert
-    expect(stepStates()).toEqual(['current', 'waiting', 'waiting'])
+    expect(stepStates()).toEqual(['current', 'waiting', 'waiting', 'waiting'])
   })
 
-  it('goes to the step that is picked', async () => {
+  it('goes a step on and a step back by hand', async () => {
     // Act
-    await press('Deploy')
+    await press('Next')
+    await press('Next')
+    const afterNext = stepStates()
+    await press('Back')
 
     // Assert
-    expect(stepStates()).toEqual(['explained', 'explained', 'current'])
-    expect(host.querySelector('[aria-current="step"]')?.textContent?.trim()).toBe('Deploy')
+    expect(afterNext).toEqual(['explained', 'explained', 'current', 'waiting'])
+    expect(stepStates()).toEqual(['explained', 'current', 'waiting', 'waiting'])
+  })
+
+  it('runs the green line through the diagram along with the steps', async () => {
+    // Act
+    const before = diagramStates()
+    await finishReading()
+    const afterChecks = diagramStates()
+    await finishAll()
+
+    // Assert
+    expect(before).toEqual(['current', 'waiting', 'waiting', 'waiting'])
+    expect(afterChecks).toEqual(['explained', 'current', 'waiting', 'waiting'])
+    expect(diagramStates()).toEqual(['explained', 'explained', 'explained', 'explained'])
   })
 
   it('loads only while it is on screen and not paused', async () => {
@@ -151,5 +181,6 @@ describe('StepPlayer with reduced motion', () => {
       STEPS.map(({ text }) => text)
     )
     expect(host.querySelector('button')).toBeNull()
+    expect(host.querySelector('svg [data-state]:not([data-state="explained"])')).toBeNull()
   })
 })

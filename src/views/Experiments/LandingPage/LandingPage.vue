@@ -72,11 +72,10 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         {{ CI_LEAD }}
         <a class="inline-link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
       </p>
-      <CiFlow />
-      <div class="work__split">
-        <StageObject class="work__object" shape="containers" />
-        <StepPlayer :steps="CI_STEPS" :columns="2" />
-      </div>
+      <StepPlayer :steps="CI_STEPS" :columns="2">
+        <template #diagram="{ playback }"><CiFlow :playback="playback" /></template>
+        <template #aside><StageObject class="work__object" shape="containers" /></template>
+      </StepPlayer>
     </section>
 
     <section class="work__section" aria-labelledby="ai-title">
@@ -88,8 +87,9 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         </p>
         <StageObject class="work__object" shape="pullRequest" />
       </div>
-      <AiFlow />
-      <StepPlayer :steps="AI_STEPS" :columns="4" />
+      <StepPlayer :steps="AI_STEPS" :columns="4">
+        <template #diagram="{ playback }"><AiFlow :playback="playback" /></template>
+      </StepPlayer>
     </section>
 
     <section class="work__section" aria-labelledby="quality-title">
@@ -282,11 +282,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   margin-top: calc(var(--spacing-12) - var(--spacing-block));
 }
 
-.work__split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
 .checks {
   margin: 0;
 }
@@ -377,7 +372,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 
 @media (width < 900px) {
   .work__beside,
-  .work__split,
   .projects {
     grid-template-columns: 1fr;
     gap: var(--spacing-block);

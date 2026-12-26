@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readingSeconds } from './stepReading'
+import { readingSeconds, stepState } from './stepPlayback'
 
 describe('readingSeconds', () => {
   it.each([
@@ -15,5 +15,19 @@ describe('readingSeconds', () => {
 
     // Assert
     expect(result).toBe(seconds)
+  })
+})
+
+describe('stepState', () => {
+  it.each([
+    { index: 0, state: 'explained' },
+    { index: 1, state: 'current' },
+    { index: 2, state: 'waiting' }
+  ])('has step $index $state after one explained step', ({ index, state }) => {
+    // Act
+    const result = stepState(index, 1)
+
+    // Assert
+    expect(result).toBe(state)
   })
 })

@@ -23,7 +23,6 @@
   stroke-width: var(--stroke-flow-fine);
 }
 
-.flow__end,
 .flow__stage {
   fill: var(--color-foreground);
 }
