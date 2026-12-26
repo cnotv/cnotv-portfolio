@@ -172,10 +172,11 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 
 .hero__logo {
   grid-area: logo;
-  place-self: start center;
+  place-self: end start;
   width: var(--width-hero-logo);
   max-width: 100%;
   height: var(--height-hero-logo);
+  margin: var(--spacing-hero-logo);
   filter: var(--shadow-hero-logo);
 }
 

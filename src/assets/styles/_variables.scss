@@ -74,6 +74,9 @@
   --width-hero-logo: clamp(17rem, 36vw, 18rem);
   --height-hero-logo: min(100%, 13rem);
 
+  // The canvas is wider and taller than the logo, so its empty edges overlap the name and the margin.
+  --spacing-hero-logo: 0 0 -2rem -1.75rem;
+
   // Beside the name the logo is as tall as its capital G and stands on the same baseline
   --width-hero-logo-beside: calc(var(--font-size-name-beside) * 1.66);
   --height-hero-logo-beside: calc(var(--font-size-name-beside) * 1.2);
