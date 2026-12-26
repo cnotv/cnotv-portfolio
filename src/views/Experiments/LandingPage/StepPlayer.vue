@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import StepList from './StepList.vue'
 import { STEP_PLAY_AREA } from './config'
 import { readingSeconds, stepState } from './stepPlayback'
+import { useImageBend } from './useImageBend'
 import type { PhaseStep, StepPlayback } from './types'
 
 const properties = defineProps<{ steps: PhaseStep[] }>()
@@ -15,6 +16,9 @@ defineSlots<{
 const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const player = ref<HTMLElement | null>(null)
+const images = ref<HTMLImageElement[]>([])
+const bendCanvas = ref<HTMLCanvasElement | null>(null)
+const { isBending, prepare, bend } = useImageBend(bendCanvas)
 /** How many steps are explained, which is also the index of the one being explained. */
 const explainedCount = ref(isStill ? properties.steps.length : 0)
 const isOnScreen = ref(false)
@@ -35,6 +39,15 @@ const playback = computed<StepPlayback>(() => ({
   pick: isStill ? undefined : pick
 }))
 
+watch(
+  shownIndex,
+  (index, previousIndex) => {
+    const [before, after] = [images.value[previousIndex], images.value[index]]
+    if (before && after) bend(before, after, index > previousIndex ? 1 : -1)
+  },
+  { flush: 'post' }
+)
+
 let observer: IntersectionObserver | null = null
 
 onMounted(() => {
@@ -42,6 +55,7 @@ onMounted(() => {
   observer = new IntersectionObserver(
     (entries) => {
       isOnScreen.value = entries.at(-1)?.isIntersecting ?? false
+      if (isOnScreen.value) prepare()
     },
     { rootMargin: STEP_PLAY_AREA }
   )
@@ -55,7 +69,7 @@ onUnmounted(() => observer?.disconnect())
   <div ref="player" class="step-player">
     <slot name="diagram" :playback="playback" />
     <StepList v-if="isStill" :steps="steps" :columns="4" />
-    <div v-else class="step-player__panel">
+    <div v-else class="step-player__panel" :class="{ 'step-player__panel--bending': isBending }">
       <ol class="step-player__steps">
         <!-- The other steps are only transparent, so search engines and screen readers get them all.
              The shown one is also the clock: its animation ends when the text can have been read. -->
@@ -74,6 +88,7 @@ onUnmounted(() => observer?.disconnect())
           <h3 class="step-player__name">{{ name }}</h3>
           <p class="step-player__text">{{ text }}</p>
           <img
+            ref="images"
             class="step-player__image"
             :src="image.src"
             :alt="image.alt"
@@ -83,6 +98,7 @@ onUnmounted(() => observer?.disconnect())
           />
         </li>
       </ol>
+      <canvas ref="bendCanvas" class="step-player__bend" aria-hidden="true" />
       <!-- What moves by itself for longer than five seconds has to be stoppable. -->
       <button
         class="step-player__control"
@@ -156,6 +172,21 @@ onUnmounted(() => observer?.disconnect())
   grid-area: image;
   width: 100%;
   height: auto;
+}
+
+/* The canvas stands in for the images while one bends into the next. */
+.step-player__bend {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.step-player__panel--bending .step-player__bend {
+  visibility: visible;
+}
+
+.step-player__panel--bending .step-player__image {
+  opacity: 0;
 }
 
 .step-player__control {

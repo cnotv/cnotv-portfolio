@@ -265,3 +265,11 @@ export const OBJECT_DAMPING = 3
 export const OBJECT_LONGEST_STEP = 0.1
 
 export const OBJECT_CAMERA = { fieldOfView: 17, near: 0.1, far: 20, distance: 3.2 }
+
+/** How long one image takes to bend into the next. */
+export const BEND_SECONDS = 1.3
+/** Room around the image for the bent sheet, as a share of the image's size on every side. */
+export const BEND_MARGIN = 0.15
+/** How far red and blue trail apart half way, as a share of the image's width. */
+export const BEND_COLOR_SPLIT = 0.012
+export const BEND_CAMERA = { fieldOfView: 30, near: 0.1, far: 20 }

@@ -74,3 +74,15 @@ export interface ObjectStage {
   draw: (turn: ObjectTurn, share: number) => void
   dispose: () => void
 }
+
+/** Which side the next image comes from: 1 is the right, for going on, and -1 the left. */
+export type BendDirection = 1 | -1
+
+/** The sheet that bends one image into the next, ready to draw into its canvas. */
+export interface BendStage {
+  /** Takes the two images, and the canvas's size at that moment. */
+  setImages: (before: HTMLImageElement, after: HTMLImageElement, direction: BendDirection) => void
+  /** Draws the change part of the way, from 0 to 1. */
+  draw: (share: number) => void
+  dispose: () => void
+}

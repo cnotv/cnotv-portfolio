@@ -7,6 +7,14 @@ import StepPlayer from './StepPlayer.vue'
 import { stepState } from './stepPlayback'
 import type { StepPlayback } from './types'
 
+const { bendStage, createBendStage } = vi.hoisted(() => {
+  const bendStage = { setImages: vi.fn(), draw: vi.fn(), dispose: vi.fn() }
+  return { bendStage, createBendStage: vi.fn(() => bendStage) }
+})
+vi.mock('./bendStage', () => ({ createBendStage }))
+// The mock has to be resolved before two players ask for it at once, or one gets the real stage.
+await import('./bendStage')
+
 const STEPS = [...CI_CHECKS, ...CI_STAGES]
 const LAST = STEPS.length - 1
 
@@ -179,6 +187,43 @@ describe('StepPlayer', () => {
       true,
       false
     ])
+  })
+})
+
+describe('StepPlayer image bend', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    mountPlayer(false)
+    host.querySelectorAll('img').forEach((image) => {
+      Object.defineProperties(image, { complete: { value: true }, naturalWidth: { value: 1200 } })
+    })
+    await pickStop('Merge')
+  })
+  afterEach(() => {
+    app.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('changes the image plainly until the graphics are there', () => {
+    expect(bendStage.setImages).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { way: 'from the right when going on', stop: 'Deploy', direction: 1 },
+    { way: 'from the left when going back', stop: 'Lighthouse', direction: -1 }
+  ])('pulls the next image in $way', async ({ stop, direction }) => {
+    // Arrange
+    await scrollIntoView(true)
+    await vi.waitFor(() => expect(createBendStage).toHaveBeenCalled())
+    const imageOf = (name: string): Element | null =>
+      host.querySelector(`img[src="${STEPS.find((step) => step.name === name)?.image.src}"]`)
+
+    // Act
+    await pickStop(stop)
+
+    // Assert
+    expect(bendStage.setImages).toHaveBeenCalledWith(imageOf('Merge'), imageOf(stop), direction)
+    expect(host.querySelector('.step-player__panel--bending')).not.toBeNull()
   })
 })
 
