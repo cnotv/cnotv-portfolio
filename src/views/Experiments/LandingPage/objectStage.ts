@@ -4,13 +4,13 @@ import {
   LOGO_MODEL,
   OBJECT_BRIGHTNESS,
   OBJECT_CAMERA,
-  OBJECT_LOOKS,
+  OBJECT_LOOK,
   OBJECT_MAX_PIXEL_RATIO
 } from './config'
+import { fitShape } from './fitShape'
 import { OBJECT_FRAGMENT_SHADER, OBJECT_VERTEX_SHADER } from './objectShader'
-import { fitShape, SHAPE_BUILDERS } from './objectShapes'
 import { createCanvasPainter } from './sharedRenderer'
-import type { ObjectLook, ObjectShape, ObjectStage } from './types'
+import type { ObjectLook, ObjectStage } from './types'
 
 const modelLoader = new GLTFLoader()
 
@@ -36,19 +36,14 @@ const createMaterial = ({ shade, footShadow, radius }: ObjectLook): THREE.Shader
   })
 
 /**
- * Builds an object's scene, to be drawn on a see-through canvas.
+ * Builds the logo's scene, to be drawn on a see-through canvas.
  * @param canvas The canvas to draw into.
- * @param shape Which object to show.
  * @returns The stage. It rejects when WebGL or the logo's model is missing.
  */
-export const createObjectStage = async (
-  canvas: HTMLCanvasElement,
-  shape: ObjectShape
-): Promise<ObjectStage> => {
-  const look = OBJECT_LOOKS[shape]
-  const { radius, rest } = look
-  const geometry = fitShape(shape === 'logo' ? await loadLogo() : SHAPE_BUILDERS[shape](), radius)
-  const material = createMaterial(look)
+export const createObjectStage = async (canvas: HTMLCanvasElement): Promise<ObjectStage> => {
+  const { radius, rest } = OBJECT_LOOK
+  const geometry = fitShape(await loadLogo(), radius)
+  const material = createMaterial(OBJECT_LOOK)
   const mesh = new THREE.Mesh(geometry, material)
   mesh.rotation.set(rest.pitch, rest.yaw, 0)
   const scene = new THREE.Scene()

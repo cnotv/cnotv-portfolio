@@ -1,10 +1,10 @@
 /** One step of a workflow: its name and what happens in it. */
-export interface WorkStep {
+interface WorkStep {
   name: string
   text: string
 }
 
-/** A step of a workflow that plays, with a picture of it. */
+/** A step with a picture of it. */
 export interface PhaseStep extends WorkStep {
   image: { src: string; alt: string }
 }
@@ -47,12 +47,6 @@ export interface ObjectTurn {
   yaw: number
   pitch: number
 }
-
-/** The objects that are generated in code. */
-export type BuiltShape = 'lighthouse'
-
-/** Every object the page can show. */
-export type ObjectShape = 'logo' | BuiltShape
 
 /** How an object is shown. */
 export interface ObjectLook {

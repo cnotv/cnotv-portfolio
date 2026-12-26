@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { createApp } from 'vue'
 import type { App } from 'vue'
 import router from '@/router'
-import { AI_STEPS, CI_CHECKS, CI_STAGES } from './config'
+import { AI_STEPS, CI_CHECKS, CI_STAGES, REACH_STEPS } from './config'
 import LandingPage from './LandingPage.vue'
 
 const host = document.createElement('div')
@@ -122,6 +122,18 @@ describe('LandingPage', () => {
 
     // Assert
     expect(played).toEqual(steps)
+  })
+
+  it('shows a described sample image for performance, SEO and accessibility', () => {
+    // Act
+    const samples = [...host.querySelectorAll('.step-list li')].map((step) => ({
+      name: step.querySelector('h3')?.textContent?.trim(),
+      src: step.querySelector('img')?.getAttribute('src'),
+      alt: step.querySelector('img')?.getAttribute('alt')
+    }))
+
+    // Assert
+    expect(samples).toEqual(REACH_STEPS.map(({ name, image }) => ({ name, ...image })))
   })
 
   it('styles the links in the text and in the diagram the same way', () => {

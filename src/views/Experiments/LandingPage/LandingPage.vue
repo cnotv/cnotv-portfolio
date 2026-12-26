@@ -54,7 +54,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         fetchpriority="high"
       />
     </picture>
-    <StageObject class="hero__logo" shape="logo" />
+    <StageObject class="hero__logo" />
     <h1 class="hero__name">
       <span v-for="(part, index) in OWNER_NAME" :key="part">{{ index ? ' ' : '' }}{{ part }}</span>
     </h1>
@@ -91,10 +91,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
       <h2 id="reach-title" class="work__title">
         <span v-for="line in REACH_TITLE" :key="line" class="work__title-line">{{ line }} </span>
       </h2>
-      <div class="work__beside work__beside--lead">
-        <p class="work__lead work__lead--wide">{{ REACH_LEAD }}</p>
-        <StageObject class="work__object" shape="lighthouse" />
-      </div>
+      <p class="work__lead work__lead--wide">{{ REACH_LEAD }}</p>
       <StepList :steps="REACH_STEPS" :columns="3" />
     </section>
 
@@ -247,24 +244,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
   max-width: var(--width-lead-wide);
 }
 
-.work__object {
-  width: 100%;
-  max-width: var(--width-object);
-  height: var(--height-object);
-}
-
-.work__beside {
-  display: grid;
-  grid-template-columns: 1fr var(--width-object);
-  gap: var(--spacing-block);
-  align-items: center;
-}
-
-.work__beside--lead {
-  align-items: start;
-  margin-top: calc(var(--spacing-12) - var(--spacing-block));
-}
-
 .projects {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -331,7 +310,6 @@ const FlowBackdrop = defineAsyncComponent(async () => {
 }
 
 @media (width < 900px) {
-  .work__beside,
   .projects {
     grid-template-columns: 1fr;
     gap: var(--spacing-block);

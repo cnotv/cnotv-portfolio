@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { PhaseStep, WorkStep } from './types'
+import type { PhaseStep } from './types'
 
 interface Properties {
-  steps: (WorkStep | PhaseStep)[]
+  steps: PhaseStep[]
   columns: 3 | 4
 }
 
@@ -13,7 +13,6 @@ defineProps<Properties>()
   <ol class="step-list" :class="`step-list--${columns}`">
     <li v-for="step in steps" :key="step.name">
       <img
-        v-if="'image' in step"
         class="step-list__image"
         :src="step.image.src"
         :alt="step.image.alt"

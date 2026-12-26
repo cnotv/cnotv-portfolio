@@ -1,4 +1,4 @@
-import type { ObjectLook, ObjectShape, PhaseStep, SideProject, WorkStep } from './types'
+import type { ObjectLook, PhaseStep, SideProject } from './types'
 
 export const OWNER_NAME = ['Giuseppe', 'Leo']
 export const OWNER_ROLE = 'Senior Web Developer'
@@ -186,18 +186,30 @@ export const STEP_PLAY_AREA = '-25% 0px'
 export const REACH_TITLE = ['Performance, SEO', 'and accessibility']
 export const REACH_LEAD =
   'All three are considered from the start of a project and measured with Lighthouse on every pull request.'
-export const REACH_STEPS: WorkStep[] = [
+export const REACH_STEPS: PhaseStep[] = [
   {
     name: 'Performance',
-    text: 'Images are sized for each screen, and a size budget prevents changes that would make the page too heavy.'
+    text: 'Images are sized for each screen, and a size budget prevents changes that would make the page too heavy.',
+    image: {
+      src: '/reach/performance.webp',
+      alt: 'The photo at the top of this page in three sizes, for a phone, a laptop and a large screen'
+    }
   },
   {
     name: 'SEO',
-    text: 'Descriptive metadata and share previews present the page clearly, while structured data and a sitemap help search engines interpret its content.'
+    text: 'Descriptive metadata and share previews present the page clearly, while structured data and a sitemap help search engines interpret its content.',
+    image: {
+      src: '/reach/seo.webp',
+      alt: 'The preview that appears when a link to this page is shared'
+    }
   },
   {
     name: 'Accessibility',
-    text: 'Diagrams include text descriptions for screen readers, colours follow the system theme, and animations respect the reduced motion setting.'
+    text: 'Diagrams include text descriptions for screen readers, colours follow the system theme, and animations respect the reduced motion setting.',
+    image: {
+      src: '/reach/accessibility.webp',
+      alt: 'The delivery diagram in light and dark colours, with its description for screen readers'
+    }
   }
 ]
 
@@ -249,10 +261,12 @@ export const FLOW_MAX_PIXEL_RATIO = 1.5
 export const FLOW_SPEED = 0.2
 
 export const LOGO_MODEL = '/cnotv.glb'
-/** The sphere each object fits in and the angle it rests at. */
-export const OBJECT_LOOKS: Record<ObjectShape, ObjectLook> = {
-  logo: { radius: 0.58, rest: { yaw: 0, pitch: 0 }, shade: 0.1, footShadow: 0.5 },
-  lighthouse: { radius: 0.5, rest: { yaw: -0.4, pitch: 0.2 }, shade: 0.34, footShadow: 0 }
+/** The sphere the object fits in and the angle it rests at. */
+export const OBJECT_LOOK: ObjectLook = {
+  radius: 0.58,
+  rest: { yaw: 0, pitch: 0 },
+  shade: 0.1,
+  footShadow: 0.5
 }
 export const OBJECT_BRIGHTNESS = { light: 1, dark: 0.86 }
 export const OBJECT_MAX_PIXEL_RATIO = 2
