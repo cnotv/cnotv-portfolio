@@ -6,10 +6,9 @@ import type { StepPlayback, StepState } from './types'
 interface Properties {
   x: number
   y: number
-  /** The step this stop belongs to: before the first it is always reached, after the last when all are. */
+  /** The step this stop belongs to. */
   step: number
-  /** What the stop is called when it can be picked. */
-  label?: string
+  label: string
   playback: StepPlayback
   /** The last stop of a workflow is solid until it is reached. */
   isEnd?: boolean
@@ -17,12 +16,10 @@ interface Properties {
 
 const properties = defineProps<Properties>()
 
-const state = computed<StepState>(() => {
-  const { step, playback } = properties
-  if (step < playback.stepCount) return stepState(step, playback.explainedCount)
-  return playback.explainedCount === playback.stepCount ? 'explained' : 'waiting'
-})
-const pick = computed(() => (properties.label ? properties.playback.pick : undefined))
+const state = computed<StepState>(() =>
+  stepState(properties.step, properties.playback.explainedCount)
+)
+const pick = computed(() => properties.playback.pick)
 </script>
 
 <template>

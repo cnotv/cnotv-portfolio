@@ -94,7 +94,14 @@ const NARROW_STRETCHES: TrailStretch[] = [
         {{ name }}
       </text>
     </g>
-    <FlowNode :x="1180" :y="170" :step="WIDE_STOPS.length + 1" :playback="playback" is-end />
+    <FlowNode
+      :x="1180"
+      :y="170"
+      :step="WIDE_STOPS.length + 1"
+      label="Merge"
+      :playback="playback"
+      is-end
+    />
     <text class="flow__stage flow__stage--small flow__stage--end" x="1200" y="206">Merge</text>
     <text class="flow__detail flow__detail--middle" x="284" y="236">asks if unclear</text>
     <path
@@ -130,7 +137,14 @@ const NARROW_STRETCHES: TrailStretch[] = [
       <text class="flow__stage flow__stage--small" x="66" :y="y">{{ name }}</text>
       <text class="flow__detail" x="66" :y="y + 28">{{ skills }}</text>
     </g>
-    <FlowNode :x="37" :y="694" :step="NARROW_STOPS.length + 1" :playback="playback" is-end />
+    <FlowNode
+      :x="37"
+      :y="694"
+      :step="NARROW_STOPS.length + 1"
+      label="Merge"
+      :playback="playback"
+      is-end
+    />
     <text class="flow__stage flow__stage--small" x="66" y="694">Merge</text>
   </svg>
 </template>

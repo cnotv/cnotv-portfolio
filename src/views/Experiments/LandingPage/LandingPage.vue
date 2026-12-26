@@ -15,6 +15,7 @@ import {
   CI_CHECKS,
   CI_LEAD,
   CI_LINK,
+  CI_REQUEST,
   CI_STAGES,
   CI_TITLE,
   HERO_PHOTO,
@@ -71,7 +72,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         {{ CI_LEAD }}
         <a class="inline-link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
       </p>
-      <StepPlayer :steps="[...CI_CHECKS, ...CI_STAGES]">
+      <StepPlayer :steps="[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]">
         <template #diagram="{ playback }"><CiFlow :playback="playback" /></template>
       </StepPlayer>
     </section>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CI_CHECKS } from './config'
+import { CI_CHECKS, CI_REQUEST } from './config'
 import FlowNode from './FlowNode.vue'
 import FlowTrail from './FlowTrail.vue'
 import type { StepPlayback, TrailStretch } from './types'
@@ -26,15 +26,21 @@ const STAGES = [
 const END = { name: 'Monitoring', wideX: 1191, narrowY: 564 }
 const STOPS = [...STAGES, END]
 
-// The first check brings the line from the pull request, and the last one takes it to the merge.
+// The checks follow the pull request, and the merge follows them.
+const FIRST_CHECK = 1
+const FIRST_STAGE = FIRST_CHECK + CHECKS.length
+/** How far down the pull request's own part of the line goes, in the narrow drawing. */
+const NARROW_REQUEST_END = 66
+
+// The last check takes the line to the merge.
 const WIDE_STRETCHES: TrailStretch[] = [
+  { path: 'M9,160 H190', from: 9, to: 190 },
   ...CHECKS.map(({ wideY, resumeX }, index) => {
-    const isFirst = index === 0
     const isLast = index === CHECKS.length - 1
     const branch = `M190,160 C240,160 240,${wideY} 290,${wideY} M${resumeX},${wideY} H480 C530,${wideY} 530,160 580,160`
     return {
-      path: `${isFirst ? 'M9,160 H190 ' : ''}${branch}${isLast ? ' H640' : ''}`,
-      from: isFirst ? 9 : 190,
+      path: `${branch}${isLast ? ' H640' : ''}`,
+      from: 190,
       to: isLast ? 640 : 580
     }
   }),
@@ -45,8 +51,9 @@ const WIDE_STRETCHES: TrailStretch[] = [
 ]
 // A branch leaves the line level with its check, so a stretch ends just below it.
 const NARROW_STRETCHES: TrailStretch[] = [
+  { path: `M7,20 V${NARROW_REQUEST_END}`, from: 20, to: NARROW_REQUEST_END },
   ...CHECKS.map(({ narrowY }, index) => {
-    const from = CHECKS[index - 1]?.narrowY ?? 20
+    const from = CHECKS[index - 1]?.narrowY ?? NARROW_REQUEST_END
     const to = index === CHECKS.length - 1 ? STAGES[0].narrowY : narrowY + 3
     return { path: `M7,${from} V${to} M7,${narrowY} H40`, from, to }
   }),
@@ -60,18 +67,24 @@ const NARROW_STRETCHES: TrailStretch[] = [
 <template>
   <svg class="flow flow--wide" viewBox="-1 -44 1202 364" role="group" :aria-label="DESCRIPTION">
     <FlowTrail :stretches="WIDE_STRETCHES" direction="across" :playback="playback" />
+    <FlowNode :x="9" :y="160" :step="0" :label="CI_REQUEST.name" :playback="playback" />
+    <text class="flow__stage" x="0" y="204">{{ CI_REQUEST.name }}</text>
     <text class="flow__stage flow__stage--small" x="290" y="-24">Quality assurance</text>
     <g v-for="({ name, wideY }, index) in CHECKS" :key="name">
-      <FlowNode :x="299" :y="wideY" :step="index" :label="name" :playback="playback" />
+      <FlowNode
+        :x="299"
+        :y="wideY"
+        :step="FIRST_CHECK + index"
+        :label="name"
+        :playback="playback"
+      />
       <text class="flow__detail" x="318" :y="wideY">{{ name }}</text>
     </g>
-    <FlowNode :x="9" :y="160" :step="-1" :playback="playback" />
-    <text class="flow__stage" x="0" y="204">Pull request</text>
     <g v-for="({ name, wideX }, index) in STAGES" :key="name">
       <FlowNode
         :x="wideX"
         :y="160"
-        :step="CHECKS.length + index"
+        :step="FIRST_STAGE + index"
         :label="name"
         :playback="playback"
       />
@@ -80,7 +93,7 @@ const NARROW_STRETCHES: TrailStretch[] = [
     <FlowNode
       :x="END.wideX"
       :y="160"
-      :step="CHECKS.length + STAGES.length"
+      :step="FIRST_STAGE + STAGES.length"
       :label="END.name"
       :playback="playback"
       is-end
@@ -90,18 +103,24 @@ const NARROW_STRETCHES: TrailStretch[] = [
 
   <svg class="flow flow--narrow" viewBox="-3 0 338 584" role="group" :aria-label="DESCRIPTION">
     <FlowTrail :stretches="NARROW_STRETCHES" direction="down" :playback="playback" />
-    <FlowNode :x="7" :y="20" :step="-1" :playback="playback" />
-    <text class="flow__stage" x="32" y="20">Pull request</text>
+    <FlowNode :x="7" :y="20" :step="0" :label="CI_REQUEST.name" :playback="playback" />
+    <text class="flow__stage" x="32" y="20">{{ CI_REQUEST.name }}</text>
     <text class="flow__stage flow__stage--small" x="40" y="66">Quality assurance</text>
     <g v-for="({ name, narrowY }, index) in CHECKS" :key="name">
-      <FlowNode :x="49" :y="narrowY" :step="index" :label="name" :playback="playback" />
+      <FlowNode
+        :x="49"
+        :y="narrowY"
+        :step="FIRST_CHECK + index"
+        :label="name"
+        :playback="playback"
+      />
       <text class="flow__detail" x="70" :y="narrowY">{{ name }}</text>
     </g>
     <g v-for="({ name, narrowY }, index) in STOPS" :key="name">
       <FlowNode
         :x="7"
         :y="narrowY"
-        :step="CHECKS.length + index"
+        :step="FIRST_STAGE + index"
         :label="name"
         :playback="playback"
         :is-end="index === STAGES.length"

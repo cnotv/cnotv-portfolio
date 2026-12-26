@@ -20,6 +20,15 @@ export const CI_LINK = {
   label: 'View the workflows',
   url: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
 }
+/** Where the delivery starts. */
+export const CI_REQUEST: PhaseStep = {
+  name: 'Pull request',
+  text: 'Every change arrives as a pull request from a branch of its own, linked to the issue it closes. The pipeline first confirms that the branch is up to date with main, then starts the checks.',
+  image: {
+    src: '/workflow/pull-request.webp',
+    alt: 'A pull request with its branch, its issue and its checks starting'
+  }
+}
 /** The checks of a pull request, which are the quality assurance, played one by one. */
 export const CI_CHECKS: PhaseStep[] = [
   {
@@ -169,10 +178,18 @@ export const AI_STEPS: PhaseStep[] = [
   },
   {
     name: 'Ready',
-    text: 'A screenshot, a recording and a manual test are added, the pull request is marked ready, and I merge it.',
+    text: 'A screenshot, a recording and a manual test are added, and the pull request is marked ready for my review.',
     image: {
       src: '/workflow/ready.webp',
       alt: 'The evidence on a pull request that is ready for review'
+    }
+  },
+  {
+    name: 'Merge',
+    text: 'I read the change, repeat the manual test on the preview and merge it myself. The merge closes the issue and starts the delivery.',
+    image: {
+      src: '/workflow/reviewed.webp',
+      alt: 'A merged pull request that a person has reviewed and tried'
     }
   }
 ]
@@ -208,7 +225,7 @@ export const REACH_STEPS: PhaseStep[] = [
     text: 'Diagrams include text descriptions for screen readers, colours follow the system theme, and animations respect the reduced motion setting.',
     image: {
       src: '/reach/accessibility.webp',
-      alt: 'The delivery diagram in light and dark colours, with its description for screen readers'
+      alt: 'Settings for a screen reader, a dark theme and reduced motion, all switched on'
     }
   }
 ]

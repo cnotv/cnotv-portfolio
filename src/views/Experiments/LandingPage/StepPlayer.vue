@@ -31,7 +31,6 @@ const pick = (step: number): void => {
 }
 
 const playback = computed<StepPlayback>(() => ({
-  stepCount: properties.steps.length,
   explainedCount: explainedCount.value,
   isRunning: isRunning.value,
   seconds: readingSeconds(properties.steps[shownIndex.value].text),

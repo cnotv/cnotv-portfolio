@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import type { App } from 'vue'
-import { CI_CHECKS, CI_STAGES } from './config'
+import { CI_CHECKS, CI_REQUEST, CI_STAGES } from './config'
 import CiFlow from './CiFlow.vue'
 import StepPlayer from './StepPlayer.vue'
 import { stepState } from './stepPlayback'
@@ -15,7 +15,7 @@ vi.mock('./bendStage', () => ({ createBendStage }))
 // The mock has to be resolved before two players ask for it at once, or one gets the real stage.
 await import('./bendStage')
 
-const STEPS = [...CI_CHECKS, ...CI_STAGES]
+const STEPS = [CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]
 const LAST = STEPS.length - 1
 
 let host: HTMLElement
@@ -123,7 +123,7 @@ describe('StepPlayer', () => {
     await pickStop('Merge', event())
 
     // Assert
-    expect(stepStates()).toEqual(statesAfter(CI_CHECKS.length))
+    expect(stepStates()).toEqual(statesAfter(1 + CI_CHECKS.length))
   })
 
   it('plays again from a stop picked after the end', async () => {
@@ -137,16 +137,16 @@ describe('StepPlayer', () => {
     expect(stepStates()).toEqual(statesAfter(0))
   })
 
-  it('runs the green line through the checks one by one, then on to the last stop', async () => {
+  it('runs the green line through the pull request and the checks one by one, then on to the last stop', async () => {
     // Act
     const before = diagramStates()
     await finishReading()
-    const afterFirstCheck = diagramStates()
+    const afterPullRequest = diagramStates()
     await finishAll()
 
     // Assert
     expect(before).toEqual(statesAfter(0))
-    expect(afterFirstCheck).toEqual(statesAfter(1))
+    expect(afterPullRequest).toEqual(statesAfter(1))
     expect(diagramStates()).toEqual(statesAfter(STEPS.length))
   })
 

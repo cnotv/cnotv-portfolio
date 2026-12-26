@@ -14,7 +14,6 @@ export type StepState = 'explained' | 'current' | 'waiting'
 
 /** How far a workflow has played, for its diagram to draw. */
 export interface StepPlayback {
-  stepCount: number
   explainedCount: number
   isRunning: boolean
   /** How long the current step is explained for. */

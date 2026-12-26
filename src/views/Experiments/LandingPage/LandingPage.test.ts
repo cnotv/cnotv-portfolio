@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { createApp } from 'vue'
 import type { App } from 'vue'
 import router from '@/router'
-import { AI_STEPS, CI_CHECKS, CI_STAGES, REACH_STEPS } from './config'
+import { AI_STEPS, CI_CHECKS, CI_REQUEST, CI_STAGES, REACH_STEPS } from './config'
 import LandingPage from './LandingPage.vue'
 
 const host = document.createElement('div')
@@ -109,7 +109,7 @@ describe('LandingPage', () => {
 
   it('has a heading and a text for every step, whichever one is showing', () => {
     // Arrange
-    const steps = [...CI_CHECKS, ...CI_STAGES, ...AI_STEPS].map(({ name, text }) => ({
+    const steps = [CI_REQUEST, ...CI_CHECKS, ...CI_STAGES, ...AI_STEPS].map(({ name, text }) => ({
       name,
       text
     }))
@@ -122,6 +122,24 @@ describe('LandingPage', () => {
 
     // Assert
     expect(played).toEqual(steps)
+  })
+
+  it.each(['wide', 'narrow'])('has a stop to pick for every step in the %s diagrams', (drawing) => {
+    // Act
+    const stops = [...host.querySelectorAll(`.flow--${drawing}`)].map((diagram) => [
+      ...new Set(
+        [...diagram.querySelectorAll('g[data-state]')].map(
+          (stop) => stop.matches('[role="button"]') && stop.getAttribute('aria-label')
+        )
+      )
+    ])
+
+    // Assert
+    expect(stops).toEqual(
+      [[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES], AI_STEPS].map((steps) =>
+        steps.map(({ name }) => name)
+      )
+    )
   })
 
   it('shows a described sample image for performance, SEO and accessibility', () => {
