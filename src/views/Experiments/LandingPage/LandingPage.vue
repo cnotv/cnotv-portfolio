@@ -4,6 +4,7 @@ import AiFlow from './AiFlow.vue'
 import CiFlow from './CiFlow.vue'
 import StageObject from './StageObject.vue'
 import StepList from './StepList.vue'
+import StepPlayer from './StepPlayer.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import { pageLoaded } from '@/utils/pageLoaded'
 import {
@@ -74,7 +75,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
       <CiFlow />
       <div class="work__split">
         <StageObject class="work__object" shape="containers" />
-        <StepList :steps="CI_STEPS" :columns="2" />
+        <StepPlayer :steps="CI_STEPS" :columns="2" />
       </div>
     </section>
 
@@ -88,7 +89,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         <StageObject class="work__object" shape="pullRequest" />
       </div>
       <AiFlow />
-      <StepList :steps="AI_STEPS" :columns="4" />
+      <StepPlayer :steps="AI_STEPS" :columns="4" />
     </section>
 
     <section class="work__section" aria-labelledby="quality-title">

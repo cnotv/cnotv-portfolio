@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { createApp } from 'vue'
 import type { App } from 'vue'
 import router from '@/router'
+import { AI_STEPS, CI_STEPS } from './config'
 import LandingPage from './LandingPage.vue'
 
 const host = document.createElement('div')
@@ -104,6 +105,20 @@ describe('LandingPage', () => {
       'Ready',
       'Merge'
     ])
+  })
+
+  it('has a heading and a text for every step, whichever one is showing', () => {
+    // Arrange
+    const steps = [...CI_STEPS, ...AI_STEPS]
+
+    // Act
+    const played = [...host.querySelectorAll('.step-player li')].map((step) => ({
+      name: step.querySelector('h3')?.textContent?.trim(),
+      text: step.querySelector('p')?.textContent?.trim()
+    }))
+
+    // Assert
+    expect(played).toEqual(steps)
   })
 
   it('styles the links in the text and in the diagram the same way', () => {

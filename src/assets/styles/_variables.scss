@@ -8,6 +8,7 @@
   --color-foreground: #16211a;
   --color-muted-foreground: #56625a;
   --color-border: #d5dcd4;
+  --color-done: #4a8558;
 
   // Tints of the garden photo: sunlit leaves, sky, lawn and path
   --color-flow-leaf: #ebe8bf;
@@ -64,6 +65,7 @@
   --width-lead: 28.75rem;
   --width-lead-wide: 40rem;
   --width-step: 14rem;
+  --size-step-icon: 1.75rem;
   --width-project: 26.25rem;
   --width-flow-narrow: 22rem;
 
@@ -86,9 +88,11 @@
   --border-line: 1px solid var(--color-border);
   --stroke-flow: 1.5;
   --stroke-flow-fine: 1;
+  --stroke-step: 2;
 
   // Motion
   --transition-object: 0.8s ease-out;
+  --transition-step: 0.5s ease-out;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -97,6 +101,7 @@
     --color-foreground: #edf1e9;
     --color-muted-foreground: #a5b2a7;
     --color-border: #2d3a31;
+    --color-done: #9ccfa6;
     --color-flow-leaf: #302f16;
     --color-flow-sky: #222d34;
     --color-flow-lawn: #232a16;

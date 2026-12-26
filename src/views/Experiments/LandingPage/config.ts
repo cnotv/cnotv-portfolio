@@ -82,12 +82,38 @@ export const AI_STEPS: WorkStep[] = [
   }
 ]
 
+/** Reading time of an explanation: a moment to notice it, then its words at a calm pace. */
+export const STEP_SETTLE_SECONDS = 2
+export const STEP_WORDS_PER_SECOND = 4
+/** The steps play while they cross the middle half of the screen, as an observer's root margin. */
+export const STEP_PLAY_AREA = '-25% 0px'
+
 export const QUALITY_TITLE = 'Quality assurance'
 export const QUALITY_CHECKS: WorkStep[] = [
-  { name: 'Static analysis', text: 'ESLint, Stylelint, Prettier and TypeScript, on every commit' },
-  { name: 'Unit tests', text: 'Vitest and Jest' },
-  { name: 'End to end tests', text: 'Playwright and Cypress' },
-  { name: 'Visual regression', text: 'Storybook' },
+  {
+    name: 'Static analysis',
+    text: 'ESLint, Stylelint, Prettier and TypeScript run on every commit and again on the pull request. Where no existing rule catches a mistake, I write one, such as a rule against allocating memory in an animation loop.'
+  },
+  {
+    name: 'Unit tests',
+    text: 'Vitest and Jest cover the logic and its edge cases. The tests are written before the code, run before every push and run again in the pipeline.'
+  },
+  {
+    name: 'End to end tests',
+    text: 'Playwright and Cypress open the application in a real browser and follow the paths that its users take.'
+  },
+  {
+    name: 'Visual regression',
+    text: 'Storybook shows each component on its own and in each of its states, so an unintended change in appearance is noticed before it is merged.'
+  },
+  {
+    name: 'Dependencies',
+    text: 'Production packages are audited for known vulnerabilities, and Knip reports code and packages that are no longer used.'
+  },
+  {
+    name: 'Manual review',
+    text: 'Every pull request lists the steps to try by hand, the expected result and what has not been tested, next to a screenshot and a recording. I review it before it is merged.'
+  },
   {
     name: 'Error monitoring',
     text: 'Sentry links each production error to the release that introduced it, with readable stack traces from the source maps. New errors trigger an alert that opens an issue for the agent to resolve.'
