@@ -26,47 +26,35 @@ const STAGES = [
 const END = { name: 'Monitoring', wideX: 1191, narrowY: 564 }
 const STOPS = [...STAGES, END]
 
+const NARROW_REQUEST_Y = 20
 // The checks follow the pull request, and the merge follows them.
 const FIRST_CHECK = 1
 const FIRST_STAGE = FIRST_CHECK + CHECKS.length
-/** How far down the pull request's own part of the line goes, in the narrow drawing. */
-const NARROW_REQUEST_END = 66
 
-// The last check takes the line to the merge.
+// The merge waits for every check, so the lines behind them all run into it together.
 const WIDE_STRETCHES: TrailStretch[] = [
-  { path: 'M9,160 H190', from: 9, to: 190 },
-  ...CHECKS.map(({ wideY, resumeX }, index) => {
-    const isLast = index === CHECKS.length - 1
-    const branch = `M190,160 C240,160 240,${wideY} 290,${wideY} M${resumeX},${wideY} H480 C530,${wideY} 530,160 580,160`
-    return {
-      path: `${branch}${isLast ? ' H640' : ''}`,
-      from: 190,
-      to: isLast ? 640 : 580
-    }
-  }),
-  ...STAGES.map(({ wideX }, index) => {
-    const to = STOPS[index + 1].wideX
-    return { path: `M${wideX},160 H${to}`, from: wideX, to }
-  })
+  ...CHECKS.map(({ wideY }, index) => [
+    `M290,${wideY} C240,${wideY} 240,160 190,160${index === 0 ? ' H9' : ''}`
+  ]),
+  CHECKS.map(
+    ({ wideY, resumeX }) =>
+      `M${STAGES[0].wideX},160 H580 C530,160 530,${wideY} 480,${wideY} H${resumeX}`
+  ),
+  ...STOPS.slice(1).map(({ wideX }, index) => [`M${wideX},160 H${STOPS[index].wideX}`])
 ]
-// A branch leaves the line level with its check, so a stretch ends just below it.
 const NARROW_STRETCHES: TrailStretch[] = [
-  { path: `M7,20 V${NARROW_REQUEST_END}`, from: 20, to: NARROW_REQUEST_END },
-  ...CHECKS.map(({ narrowY }, index) => {
-    const from = CHECKS[index - 1]?.narrowY ?? NARROW_REQUEST_END
-    const to = index === CHECKS.length - 1 ? STAGES[0].narrowY : narrowY + 3
-    return { path: `M7,${from} V${to} M7,${narrowY} H40`, from, to }
-  }),
-  ...STAGES.map(({ narrowY }, index) => {
-    const to = STOPS[index + 1].narrowY
-    return { path: `M7,${narrowY} V${to}`, from: narrowY, to }
-  })
+  ...CHECKS.map(({ narrowY }, index) => [
+    `M40,${narrowY} H7 V${CHECKS[index - 1]?.narrowY ?? NARROW_REQUEST_Y}`
+  ]),
+  ...STOPS.map(({ narrowY }, index) => [
+    `M7,${narrowY} V${STOPS[index - 1]?.narrowY ?? CHECKS[CHECKS.length - 1].narrowY}`
+  ])
 ]
 </script>
 
 <template>
   <svg class="flow flow--wide" viewBox="-1 -44 1202 364" role="group" :aria-label="DESCRIPTION">
-    <FlowTrail :stretches="WIDE_STRETCHES" direction="across" :playback="playback" />
+    <FlowTrail :stretches="WIDE_STRETCHES" :playback="playback" />
     <FlowNode :x="9" :y="160" :step="0" :label="CI_REQUEST.name" :playback="playback" />
     <text class="flow__stage" x="0" y="204">{{ CI_REQUEST.name }}</text>
     <text class="flow__stage flow__stage--small" x="290" y="-24">Quality assurance</text>
@@ -102,8 +90,14 @@ const NARROW_STRETCHES: TrailStretch[] = [
   </svg>
 
   <svg class="flow flow--narrow" viewBox="-3 0 338 584" role="group" :aria-label="DESCRIPTION">
-    <FlowTrail :stretches="NARROW_STRETCHES" direction="down" :playback="playback" />
-    <FlowNode :x="7" :y="20" :step="0" :label="CI_REQUEST.name" :playback="playback" />
+    <FlowTrail :stretches="NARROW_STRETCHES" :playback="playback" />
+    <FlowNode
+      :x="7"
+      :y="NARROW_REQUEST_Y"
+      :step="0"
+      :label="CI_REQUEST.name"
+      :playback="playback"
+    />
     <text class="flow__stage" x="32" y="20">{{ CI_REQUEST.name }}</text>
     <text class="flow__stage flow__stage--small" x="40" y="66">Quality assurance</text>
     <g v-for="({ name, narrowY }, index) in CHECKS" :key="name">

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { AGENT_BASE } from './config'
 import FlowNode from './FlowNode.vue'
 import FlowTrail from './FlowTrail.vue'
 import type { StepPlayback, TrailStretch } from './types'
@@ -32,28 +31,22 @@ const NARROW_STOPS = [
   { name: 'Ready', skills: 'open-pr', y: 624 }
 ]
 
-// The request is the first step and runs through both inputs; each stop is one step after it.
-const WIDE_INPUT = 'M160,130 C220,130 220,170 278,170 M160,210 C220,210 220,170 278,170'
+const WIDE_END_X = 1180
+const NARROW_END_Y = 694
+
+// Both inputs are the request, so their lines run into the start together.
 const WIDE_STRETCHES: TrailStretch[] = [
-  { path: WIDE_INPUT, from: 150, to: 284 },
-  ...WIDE_STOPS.map(({ x }, index) => {
-    const to = WIDE_STOPS[index + 1]?.x ?? 1180
-    return { path: `M${x},170 H${to}`, from: x, to }
-  })
+  INPUTS.map(({ y }) => `M284,170 H278 C220,170 220,${y} 160,${y}`),
+  ...WIDE_STOPS.map(({ x }, index) => [`M${WIDE_STOPS[index + 1]?.x ?? WIDE_END_X},170 H${x}`])
 ]
-const NARROW_INPUT = 'M56,104 C44,104 37,112 37,128 V204 M56,144 C44,144 37,150 37,162'
 const NARROW_STRETCHES: TrailStretch[] = [
-  { path: NARROW_INPUT, from: 95, to: 204 },
-  ...NARROW_STOPS.map(({ y }) => ({ path: `M37,${y} V${y + 70}`, from: y, to: y + 70 }))
+  ['M37,204 V128 C37,112 44,104 56,104', 'M37,204 V162 C37,150 44,144 56,144'],
+  ...NARROW_STOPS.map(({ y }, index) => [`M37,${NARROW_STOPS[index + 1]?.y ?? NARROW_END_Y} V${y}`])
 ]
 </script>
 
 <template>
-  <svg class="flow flow--wide" viewBox="-1 0 1202 290" role="group" :aria-label="DESCRIPTION">
-    <a :href="AGENT_BASE.url">
-      <text class="flow__stage inline-link" x="284" y="22">{{ AGENT_BASE.name }}</text>
-    </a>
-    <text class="flow__detail" x="442" y="27">custom skillset</text>
+  <svg class="flow flow--wide" viewBox="-1 50 1202 240" role="group" :aria-label="DESCRIPTION">
     <path class="flow__feed" d="M284,58 H1064" />
     <text
       v-for="{ name, y } in INPUTS"
@@ -64,7 +57,7 @@ const NARROW_STRETCHES: TrailStretch[] = [
     >
       {{ name }}
     </text>
-    <FlowTrail :stretches="WIDE_STRETCHES" direction="across" :playback="playback" />
+    <FlowTrail :stretches="WIDE_STRETCHES" :playback="playback" />
     <FlowNode
       v-for="{ name, y } in INPUTS"
       :key="`${name} stop`"
@@ -95,7 +88,7 @@ const NARROW_STRETCHES: TrailStretch[] = [
       </text>
     </g>
     <FlowNode
-      :x="1180"
+      :x="WIDE_END_X"
       :y="170"
       :step="WIDE_STOPS.length + 1"
       label="Merge"
@@ -111,14 +104,10 @@ const NARROW_STRETCHES: TrailStretch[] = [
     <text class="flow__detail flow__detail--middle" x="804" y="276">fix and repeat checks</text>
   </svg>
 
-  <svg class="flow flow--narrow" viewBox="0 0 335 700" role="group" :aria-label="DESCRIPTION">
-    <a :href="AGENT_BASE.url">
-      <text class="flow__stage inline-link" x="66" y="20">{{ AGENT_BASE.name }}</text>
-    </a>
-    <text class="flow__detail" x="66" y="52">custom skillset</text>
+  <svg class="flow flow--narrow" viewBox="0 88 335 616" role="group" :aria-label="DESCRIPTION">
     <text class="flow__stage flow__stage--small" x="80" y="104">Chat request</text>
     <text class="flow__stage flow__stage--small" x="80" y="144">Sentry report</text>
-    <FlowTrail :stretches="NARROW_STRETCHES" direction="down" :playback="playback" />
+    <FlowTrail :stretches="NARROW_STRETCHES" :playback="playback" />
     <FlowNode
       v-for="y in [104, 144]"
       :key="y"
@@ -139,7 +128,7 @@ const NARROW_STRETCHES: TrailStretch[] = [
     </g>
     <FlowNode
       :x="37"
-      :y="694"
+      :y="NARROW_END_Y"
       :step="NARROW_STOPS.length + 1"
       label="Merge"
       :playback="playback"
@@ -150,4 +139,3 @@ const NARROW_STRETCHES: TrailStretch[] = [
 </template>
 
 <style scoped src="./flow.css"></style>
-<style scoped src="./inlineLink.css"></style>

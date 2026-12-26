@@ -56,13 +56,15 @@ const finishReading = (): Promise<void> => {
 }
 const finishAll = (): Promise<void> =>
   STEPS.reduce((finished) => finished.then(finishReading), Promise.resolve())
-/** The state of each stretch of the green line, then of the last stop. */
-const diagramStates = (): (string | null | undefined)[] => {
-  const diagram = host.querySelector('svg.flow--wide')
-  const stretches = [...(diagram?.querySelectorAll('clipPath rect') ?? [])]
-  const lastStop = [...(diagram?.querySelectorAll(':scope > g[data-state]') ?? [])].slice(-1)
-  return [...stretches, ...lastStop].map((part) => part.getAttribute('data-state'))
-}
+/** The state of the line into each step after the first. */
+const lineStates = (): (string | null)[] =>
+  [...host.querySelectorAll('svg.flow--wide .flow-trail')]
+    .map((stretch) => stretch.getAttribute('data-state'))
+    .reverse()
+const stopStates = (): (string | null)[] =>
+  [...host.querySelectorAll('svg.flow--wide .flow-node')].map((stop) =>
+    stop.getAttribute('data-state')
+  )
 /** The states once this many steps are explained. */
 const statesAfter = (explainedCount: number): string[] =>
   STEPS.map((_, index) => stepState(index, explainedCount))
@@ -137,17 +139,22 @@ describe('StepPlayer', () => {
     expect(stepStates()).toEqual(statesAfter(0))
   })
 
-  it('runs the green line through the pull request and the checks one by one, then on to the last stop', async () => {
+  it.each([
+    { explained: 0, moment: 'at the start' },
+    { explained: 1, moment: 'on the way to the first check' },
+    { explained: 1 + CI_CHECKS.length, moment: 'on the way to the merge' },
+    { explained: STEPS.length, moment: 'at the end' }
+  ])('checks each stop off together with the line into it $moment', async ({ explained }) => {
     // Act
-    const before = diagramStates()
-    await finishReading()
-    const afterPullRequest = diagramStates()
-    await finishAll()
+    await STEPS.slice(0, explained).reduce(
+      (finished) => finished.then(finishReading),
+      Promise.resolve()
+    )
 
     // Assert
-    expect(before).toEqual(statesAfter(0))
-    expect(afterPullRequest).toEqual(statesAfter(1))
-    expect(diagramStates()).toEqual(statesAfter(STEPS.length))
+    const [, ...lines] = statesAfter(explained)
+    expect(stopStates()).toEqual(statesAfter(explained))
+    expect(lineStates()).toEqual(lines)
   })
 
   it('shows a described image for every step', () => {

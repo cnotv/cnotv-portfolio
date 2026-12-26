@@ -93,7 +93,6 @@ describe('LandingPage', () => {
 
     // Assert
     expect(stages).toEqual([
-      'agent-base',
       'Chat request',
       'Sentry report',
       'Start',
@@ -128,7 +127,7 @@ describe('LandingPage', () => {
     // Act
     const stops = [...host.querySelectorAll(`.flow--${drawing}`)].map((diagram) => [
       ...new Set(
-        [...diagram.querySelectorAll('g[data-state]')].map(
+        [...diagram.querySelectorAll('.flow-node')].map(
           (stop) => stop.matches('[role="button"]') && stop.getAttribute('aria-label')
         )
       )
@@ -154,14 +153,14 @@ describe('LandingPage', () => {
     expect(samples).toEqual(REACH_STEPS.map(({ name, image }) => ({ name, ...image })))
   })
 
-  it('styles the links in the text and in the diagram the same way', () => {
+  it('styles the links in the text the same way', () => {
     // Act
     const links = [...host.querySelectorAll('.inline-link')].map(({ textContent }) =>
       textContent?.trim()
     )
 
     // Assert
-    expect(links).toEqual(['View the workflows ↗', 'agent-base', 'agent-base', 'agent-base'])
+    expect(links).toEqual(['View the workflows ↗', 'agent-base'])
   })
 
   it('describes both diagrams in words', () => {

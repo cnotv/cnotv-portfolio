@@ -22,12 +22,12 @@ export interface StepPlayback {
   pick?: (step: number) => void
 }
 
-/** The part of a diagram's line that belongs to one step, and where it starts and ends. */
-export interface TrailStretch {
-  path: string
-  from: number
-  to: number
-}
+/**
+ * The part of a diagram's line that runs into one step, as one path for each branch of it.
+ * Every path is written backwards, from the step: that way the dots of branches that end together
+ * lie on each other.
+ */
+export type TrailStretch = string[]
 
 /** A side project, with the link to it. */
 export interface SideProject extends WorkStep {
