@@ -39,6 +39,18 @@ export interface StepPosition {
  */
 export type TrailStretch = string[]
 
+/** A place in a workflow's drawing, in its own units. */
+export interface FlowPoint {
+  x: number
+  y: number
+}
+
+/** The part of the plane that a workflow's drawing takes. */
+export interface FlowBox extends FlowPoint {
+  width: number
+  height: number
+}
+
 /** A side project, with the link to it. */
 export interface SideProject extends WorkStep {
   preview: { video: string; poster: string; label: string }

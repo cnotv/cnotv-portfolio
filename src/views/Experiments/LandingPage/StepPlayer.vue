@@ -12,8 +12,6 @@ import type { PhaseStep, StepPlayback, StepPosition } from './types'
 
 interface Properties {
   steps: PhaseStep[]
-  /** On a phone, stands the image beside the end of the diagram instead of under the text. */
-  hasImageBeside?: boolean
 }
 
 const properties = defineProps<Properties>()
@@ -128,7 +126,6 @@ onUnmounted(() => observer?.disconnect())
     class="step-player"
     :class="{
       'step-player--pinned': !isStill,
-      'step-player--image-beside': hasImageBeside,
       'step-player--first-image': !hasAllImages
     }"
     :style="{ '--step-player-room': `${room}px` }"
@@ -172,6 +169,11 @@ onUnmounted(() => observer?.disconnect())
 </template>
 
 <style scoped>
+/* A drawing wider than a phone must not widen the page with it. */
+.step-player {
+  min-width: 0;
+}
+
 .step-player__stage {
   display: flex;
   flex-direction: column;
@@ -289,32 +291,23 @@ onUnmounted(() => observer?.disconnect())
 
   .step-player__step {
     grid-template:
+      'image' auto
       'name' auto
-      'text' 1fr
-      'image' auto / 1fr;
+      'text' 1fr / 1fr;
     gap: var(--spacing-1);
   }
 
   .step-player__name {
-    font-size: var(--font-size-step);
+    font-size: var(--font-size-step-name-narrow);
   }
 
   .step-player__text {
-    font-size: var(--font-size-body);
+    font-size: var(--font-size-step-text-narrow);
   }
 
   .step-player__image {
     justify-self: start;
-    width: var(--width-step-image-narrow);
-  }
-
-  /* The end of the diagram leaves its right half free. */
-  .step-player--image-beside .step-player__image {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + var(--spacing-4));
-    width: 45%;
-    max-width: var(--width-step-image-beside);
+    width: min(100%, var(--width-step-image-narrow));
   }
 }
 </style>

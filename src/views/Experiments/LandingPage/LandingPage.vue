@@ -78,7 +78,7 @@ onMounted(() => {
         {{ CI_LEAD }}
         <a class="inline-link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
       </p>
-      <StepPlayer :steps="[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]" has-image-beside>
+      <StepPlayer :steps="[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]">
         <template #diagram="{ playback }"><CiFlow :playback="playback" /></template>
       </StepPlayer>
     </section>
@@ -216,6 +216,8 @@ onMounted(() => {
 }
 
 .work {
+  /* An image that bends reaches past its place, which on a phone is past the page. */
+  overflow-x: clip;
   box-sizing: border-box;
   max-width: var(--width-page);
   margin: 0 auto;

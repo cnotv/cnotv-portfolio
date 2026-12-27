@@ -61,18 +61,16 @@ const finishAll = (): Promise<void> =>
   STEPS.reduce((finished) => finished.then(finishReading), Promise.resolve())
 /** The state of the line into each step after the first. */
 const lineStates = (): (string | null)[] =>
-  [...host.querySelectorAll('svg.flow--wide .flow-trail')]
+  [...host.querySelectorAll('svg .flow-trail')]
     .map((stretch) => stretch.getAttribute('data-state'))
     .reverse()
 const stopStates = (): (string | null)[] =>
-  [...host.querySelectorAll('svg.flow--wide .flow-node')].map((stop) =>
-    stop.getAttribute('data-state')
-  )
+  [...host.querySelectorAll('svg .flow-node')].map((stop) => stop.getAttribute('data-state'))
 /** The states once this many steps are explained. */
 const statesAfter = (explainedCount: number): string[] =>
   STEPS.map((_, index) => stepState(index, explainedCount))
 const pickStop = (label: string, event: Event = new Event('click')): Promise<void> => {
-  host.querySelector(`svg.flow--wide [aria-label="${label}"]`)?.dispatchEvent(event)
+  host.querySelector(`svg [aria-label="${label}"]`)?.dispatchEvent(event)
   return nextTick()
 }
 const isLoading = (): boolean =>
@@ -109,6 +107,27 @@ describe('StepPlayer', () => {
     // Assert
     expect(before).toEqual(statesAfter(0))
     expect(stepStates()).toEqual(statesAfter(1))
+  })
+
+  it('keeps the part of the diagram that a phone shows at the current step', async () => {
+    // Arrange
+    const shownX = (): string | undefined =>
+      host.querySelector<HTMLElement>('.flow-window')?.style.getPropertyValue('--flow-x')
+    const stopX = (label: string): string | undefined =>
+      host
+        .querySelector(`svg [aria-label="${label}"]`)
+        ?.getAttribute('transform')
+        ?.match(/[\d.]+/)?.[0]
+    const stopsX = ['Pull request', 'Merge', 'Monitoring'].map((label) => Number(stopX(label)) + 1)
+
+    // Act
+    const atStart = shownX()
+    await pickStop('Merge')
+    const atMerge = shownX()
+    await finishAll()
+
+    // Assert
+    expect([atStart, atMerge, shownX()].map(Number)).toEqual(stopsX)
   })
 
   it('ends with every step checked off and the last explanation showing', async () => {

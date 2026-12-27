@@ -28,6 +28,7 @@ const pick = computed(() => properties.playback.pick)
     :class="{ 'flow-node--pickable': pick }"
     :transform="`translate(${x},${y})`"
     :data-state="state"
+    :data-step="step"
     :role="pick && 'button'"
     :tabindex="pick && 0"
     :aria-label="pick && label"
