@@ -199,6 +199,16 @@ export const STEP_SETTLE_SECONDS = 1.6
 export const STEP_WORDS_PER_SECOND = 5
 /** The steps play while they cross the middle half of the screen, as an observer's root margin. */
 export const STEP_PLAY_AREA = '-25% 0px'
+/** Scrolling down this many pixels plays one second of the steps on top of the usual pace. */
+export const STEP_SCROLL_PIXELS = 25
+/** Scrolling counts once the workflow's top is this near the screen's, as a share of its height. */
+export const STEP_SCROLL_ARRIVAL = 0.1
+/** The most seconds that scrolling can save up, so a long fling does not skip a whole workflow. */
+export const STEP_SCROLL_LONGEST = 15
+/** How many times faster than usual the steps can play. */
+export const STEP_SCROLL_TOP_SPEED = 5
+/** How soon the speed eases off as the saved-up seconds run out; higher is later and more abrupt. */
+export const STEP_SCROLL_EASE = 2
 
 export const REACH_TITLE = ['Performance, SEO', 'and accessibility']
 export const REACH_LEAD =

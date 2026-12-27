@@ -180,6 +180,103 @@ describe('StepPlayer', () => {
   })
 })
 
+describe('StepPlayer while scrolling', () => {
+  const FRAME = 100
+  let animation: { playbackRate: number }
+  let runFrames: (count: number) => void
+
+  const scrollTo = (position: number): void => {
+    vi.stubGlobal('scrollY', position)
+    window.dispatchEvent(new Event('scroll'))
+  }
+
+  beforeEach(() => {
+    animation = { playbackRate: 1 }
+    const waiting: ((time: number) => void)[] = []
+    const clock = { time: 0 }
+    vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) =>
+      waiting.push(callback)
+    )
+    vi.stubGlobal('cancelAnimationFrame', () => waiting.splice(0))
+    runFrames = (count) =>
+      Array.from({ length: count }).forEach(() => {
+        clock.time += FRAME
+        waiting.splice(0).forEach((callback) => callback(clock.time))
+      })
+    vi.stubGlobal('scrollY', 0)
+    mountPlayer(false)
+    const player = host.querySelector('.step-player')
+    if (player) Object.assign(player, { getAnimations: () => [animation] })
+  })
+  afterEach(() => {
+    app.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('plays faster after scrolling down, then eases back to the usual speed', async () => {
+    // Arrange
+    await scrollIntoView(true)
+
+    // Act
+    scrollTo(400)
+    runFrames(2)
+    const whileScrolling = animation.playbackRate
+    runFrames(100)
+
+    // Assert
+    expect(whileScrolling).toBeGreaterThan(1)
+    expect(animation.playbackRate).toBe(1)
+  })
+
+  it.each([
+    { moment: 'scrolling up', isIntersecting: true, from: 400, to: 0, top: 0, bottom: 0 },
+    { moment: 'off screen', isIntersecting: false, from: 0, to: 400, top: 0, bottom: 0 },
+    {
+      moment: 'the explanation is still coming into view',
+      isIntersecting: true,
+      from: 0,
+      to: 400,
+      top: 0,
+      bottom: 5000
+    },
+    {
+      moment: 'the diagram is still coming up',
+      isIntersecting: true,
+      from: 0,
+      to: 400,
+      top: 500,
+      bottom: 0
+    }
+  ])('keeps the usual speed while $moment', async ({ isIntersecting, from, to, top, bottom }) => {
+    // Arrange
+    scrollTo(from)
+    await scrollIntoView(isIntersecting)
+    host
+      .querySelectorAll('.step-player, .step-player__panel')
+      .forEach((part) => Object.assign(part, { getBoundingClientRect: () => ({ top, bottom }) }))
+
+    // Act
+    scrollTo(to)
+    runFrames(2)
+
+    // Assert
+    expect(animation.playbackRate).toBe(1)
+  })
+
+  it('drops the rest of the boost when it leaves the screen', async () => {
+    // Arrange
+    await scrollIntoView(true)
+    scrollTo(400)
+    runFrames(2)
+
+    // Act
+    await scrollIntoView(false)
+
+    // Assert
+    expect(animation.playbackRate).toBe(1)
+  })
+})
+
 describe('StepPlayer image bend', () => {
   beforeEach(async () => {
     vi.clearAllMocks()

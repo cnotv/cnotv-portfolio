@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readingSeconds, stepState } from './stepPlayback'
+import { readingSeconds, saveScroll, spendBoost, stepState } from './stepPlayback'
 
 describe('readingSeconds', () => {
   it.each([
@@ -29,5 +29,34 @@ describe('stepState', () => {
 
     // Assert
     expect(result).toBe(state)
+  })
+})
+
+describe('saveScroll', () => {
+  it.each([
+    { how: 'adds a second for every 25 pixels down', saved: 1, pixels: 50, result: 3 },
+    { how: 'ignores scrolling up', saved: 1, pixels: -50, result: 1 },
+    { how: 'stops at the longest boost', saved: 14, pixels: 4000, result: 15 }
+  ])('$how', ({ saved, pixels, result }) => {
+    // Act
+    const savedSeconds = saveScroll(saved, pixels)
+
+    // Assert
+    expect(savedSeconds).toBe(result)
+  })
+})
+
+describe('spendBoost', () => {
+  it.each([
+    { moment: 'at top speed while much is saved', saved: 10, speed: 5, left: 9.6 },
+    { moment: 'slower as it runs out', saved: 1, speed: 3, left: 0.8 },
+    { moment: 'at the usual speed once nothing noticeable is left', saved: 0.01, speed: 1, left: 0 }
+  ])('plays $moment', ({ saved, speed, left }) => {
+    // Act
+    const boost = spendBoost(saved, 0.1)
+
+    // Assert
+    expect(boost.speed).toBeCloseTo(speed)
+    expect(boost.savedSeconds).toBeCloseTo(left)
   })
 })

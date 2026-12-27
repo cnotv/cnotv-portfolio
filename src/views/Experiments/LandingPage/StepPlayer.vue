@@ -4,6 +4,7 @@ import StepList from './StepList.vue'
 import { STEP_PLAY_AREA } from './config'
 import { readingSeconds, stepState } from './stepPlayback'
 import { useImageBend } from './useImageBend'
+import { useScrollBoost } from './useScrollBoost'
 import type { PhaseStep, StepPlayback } from './types'
 
 const properties = defineProps<{ steps: PhaseStep[] }>()
@@ -16,6 +17,7 @@ defineSlots<{
 const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const player = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
 const images = ref<HTMLImageElement[]>([])
 const bendCanvas = ref<HTMLCanvasElement | null>(null)
 const { isBending, prepare, bend } = useImageBend(bendCanvas)
@@ -26,6 +28,7 @@ const isOnScreen = ref(false)
 const isFinished = computed(() => explainedCount.value === properties.steps.length)
 const shownIndex = computed(() => Math.min(explainedCount.value, properties.steps.length - 1))
 const isRunning = computed(() => isOnScreen.value && !isFinished.value)
+useScrollBoost({ player, panel, isRunning })
 const pick = (step: number): void => {
   explainedCount.value = step
 }
@@ -67,7 +70,12 @@ onUnmounted(() => observer?.disconnect())
   <div ref="player" class="step-player">
     <slot name="diagram" :playback="playback" />
     <StepList v-if="isStill" :steps="steps" :columns="4" />
-    <div v-else class="step-player__panel" :class="{ 'step-player__panel--bending': isBending }">
+    <div
+      v-else
+      ref="panel"
+      class="step-player__panel"
+      :class="{ 'step-player__panel--bending': isBending }"
+    >
       <ol class="step-player__steps">
         <!-- The other steps are only transparent, so search engines and screen readers get them all.
              The shown one is also the clock: its animation ends when the text can have been read. -->
