@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { getObjectTurn } from './objectTurn'
 import { OBJECT_DAMPING, OBJECT_LONGEST_STEP, OBJECT_LOOK } from './config'
 import { pageLoaded } from '@/utils/pageLoaded'
+import { prefersReducedMotion } from '@/utils/prefersReducedMotion'
 import type { ObjectStage, PointerPosition } from './types'
 
 const { rest } = OBJECT_LOOK
@@ -100,7 +101,7 @@ onMounted(async () => {
     stage.dispose()
   })
   isReady.value = true
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) animate(element, stage)
+  if (!prefersReducedMotion()) animate(element, stage)
 })
 
 onUnmounted(() => listeners.abort())

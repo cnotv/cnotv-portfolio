@@ -1,6 +1,7 @@
 {
   "entry": [
     "src/main.ts",
+    "src/prerender.ts",
     "scripts/*.{mjs,js}",
     "rules/*.js",
     "eslint.config.js",

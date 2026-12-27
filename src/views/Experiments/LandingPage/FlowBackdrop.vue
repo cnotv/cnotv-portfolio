@@ -10,9 +10,10 @@ import {
   FLOW_SCALE,
   FLOW_SPEED
 } from './config'
+import { prefersReducedMotion } from '@/utils/prefersReducedMotion'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const isStill = prefersReducedMotion()
 const listeners = new AbortController()
 let frame = 0
 let dispose = (): void => {}
