@@ -83,6 +83,7 @@ describe('StepPlayer', () => {
   beforeEach(() => mountPlayer(false))
   afterEach(() => {
     app.unmount()
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
 
@@ -169,6 +170,35 @@ describe('StepPlayer', () => {
 
     // Assert
     expect(images).toEqual(STEPS.map(({ image }) => image))
+  })
+
+  it('lays out all of its images once the page has loaded', async () => {
+    // Arrange
+    const isWaiting = (): boolean => host.querySelector('.step-player--first-image') !== null
+    app.unmount()
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading')
+    mountPlayer(false)
+    const beforeLoad = isWaiting()
+
+    // Act
+    window.dispatchEvent(new Event('load'))
+
+    // Assert
+    expect(beforeLoad).toBe(true)
+    await vi.waitFor(() => expect(isWaiting()).toBe(false))
+  })
+
+  it('lays out all of its images on screen, even while the page loads', async () => {
+    // Arrange
+    app.unmount()
+    vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading')
+    mountPlayer(false)
+
+    // Act
+    await scrollIntoView(true)
+
+    // Assert
+    expect(host.querySelector('.step-player--first-image')).toBeNull()
   })
 
   it('loads only while it is on screen', async () => {
