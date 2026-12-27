@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import StepList from './StepList.vue'
-import { STEP_PLAY_AREA } from './config'
-import { readingSeconds, scrollRoom, stepState } from './stepPlayback'
+import { BEND_SECONDS, STEP_PLAY_AREA } from './config'
+import { readStepClock, setStepClock } from './stepClock'
+import { readingSeconds, scrollRoom, scrollSteps, stepState } from './stepPlayback'
 import { useImageBend } from './useImageBend'
-import { useScrollBoost } from './useScrollBoost'
-import type { PhaseStep, StepPlayback } from './types'
+import { usePinnedScroll } from './usePinnedScroll'
+import type { PhaseStep, StepPlayback, StepPosition } from './types'
 
 interface Properties {
   steps: PhaseStep[]
@@ -34,35 +35,67 @@ const isOnScreen = ref(false)
 const isFinished = computed(() => explainedCount.value === properties.steps.length)
 const shownIndex = computed(() => Math.min(explainedCount.value, properties.steps.length - 1))
 const isRunning = computed(() => isOnScreen.value && !isFinished.value)
-const { pinnedPixels } = useScrollBoost({ track, player, isRunning })
 
-// Once the steps are played, the rest of the way would only hold the page up. It is below the
-// screen, so taking it away moves nothing in view.
-const fullRoom = scrollRoom(properties.steps.map(({ text }) => text))
-const room = ref(fullRoom)
-watch(isFinished, (finished) => {
-  room.value = finished ? pinnedPixels() : fullRoom
+const durations = properties.steps.map(({ text }) => readingSeconds(text))
+/** Pixels the workflow stays pinned for, below the screen: changing it moves nothing in view. */
+const room = ref(scrollRoom(durations, { step: 0, seconds: 0 }))
+
+const position = (): StepPosition => ({
+  step: explainedCount.value,
+  seconds: (player.value && readStepClock(player.value)) ?? 0
 })
 
-const pick = (step: number): void => {
+/** The step whose image the current one bends out of. */
+let previousIndex = 0
+const bendImage = (): void => {
+  const [before, after] = [images.value[previousIndex], images.value[shownIndex.value]]
+  if (before === after) return
+  bend(before, after, shownIndex.value > previousIndex ? 1 : -1, () =>
+    isFinished.value ? 1 : Math.min(position().seconds / BEND_SECONDS, 1)
+  )
+}
+
+const goTo = async ({ step, seconds }: StepPosition, fromIndex: number): Promise<void> => {
+  const isSameStep = step === explainedCount.value
+  if (!isSameStep) previousIndex = fromIndex
   explainedCount.value = step
+  // The animations of a step start once it is drawn as the current one.
+  await nextTick()
+  if (player.value) setStepClock(player.value, seconds)
+  if (!isSameStep || !isBending.value) bendImage()
+}
+
+const { isScrolling, pinnedPixels, restart } = usePinnedScroll({
+  track,
+  player,
+  onMove: (pixels) => {
+    const target = scrollSteps(durations, position(), pixels, room.value - pinnedPixels())
+    void goTo(target, Math.max(target.step - 1, 0))
+  }
+})
+
+const isPlaying = computed(() => isRunning.value && !isScrolling.value)
+
+// Without scrolling, so the way that is left is kept as long as the steps that are.
+const begin = (step: number): void => {
+  const start = { step, seconds: 0 }
+  room.value = pinnedPixels() + scrollRoom(durations, start)
+  void goTo(start, shownIndex.value)
+}
+
+const pick = async (step: number): Promise<void> => {
+  begin(step)
+  await nextTick()
+  restart()
 }
 
 const playback = computed<StepPlayback>(() => ({
   explainedCount: explainedCount.value,
   isRunning: isRunning.value,
-  seconds: readingSeconds(properties.steps[shownIndex.value].text),
+  isPlaying: isPlaying.value,
+  seconds: durations[shownIndex.value],
   pick: isStill ? undefined : pick
 }))
-
-watch(
-  shownIndex,
-  (index, previousIndex) => {
-    const [before, after] = [images.value[previousIndex], images.value[index]]
-    if (before && after) bend(before, after, index > previousIndex ? 1 : -1)
-  },
-  { flush: 'post' }
-)
 
 let observer: IntersectionObserver | null = null
 
@@ -105,10 +138,10 @@ onUnmounted(() => observer?.disconnect())
             :class="{ 'step-player__step--shown': index === shownIndex }"
             :data-state="stepState(index, explainedCount)"
             :style="{
-              animationDuration: `${readingSeconds(text)}s`,
-              animationPlayState: isRunning ? 'running' : 'paused'
+              animationDuration: `${durations[index]}s`,
+              animationPlayState: isPlaying ? 'running' : 'paused'
             }"
-            @animationend="explainedCount = index + 1"
+            @animationend="begin(index + 1)"
           >
             <h3 class="step-player__name">{{ name }}</h3>
             <p class="step-player__text">{{ text }}</p>

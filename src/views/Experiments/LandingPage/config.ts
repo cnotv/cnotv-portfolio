@@ -199,12 +199,10 @@ export const STEP_SETTLE_SECONDS = 1.6
 export const STEP_WORDS_PER_SECOND = 5
 /** The steps play while they cross the middle half of the screen, as an observer's root margin. */
 export const STEP_PLAY_AREA = '-25% 0px'
-/** Scrolling this many pixels through a pinned workflow plays one second of its steps. */
+/** Scrolling this many pixels through a pinned workflow moves its steps by one second. */
 export const STEP_SCROLL_PIXELS = 12
-/** How many times faster than usual the steps can play. */
-export const STEP_SCROLL_TOP_SPEED = 10
-/** How soon the speed eases off as the saved-up seconds run out; higher is later and more abrupt. */
-export const STEP_SCROLL_EASE = 2
+/** Milliseconds without scrolling after which the steps carry on by themselves. */
+export const STEP_SCROLL_REST = 150
 
 export const REACH_TITLE = ['Performance, SEO', 'and accessibility']
 export const REACH_LEAD =

@@ -38,7 +38,7 @@ const parts = computed(() =>
           pathLength="1"
           :style="{
             animationDuration: `${playback.seconds}s`,
-            animationPlayState: playback.isRunning ? 'running' : 'paused'
+            animationPlayState: playback.isPlaying ? 'running' : 'paused'
           }"
         />
       </mask>
