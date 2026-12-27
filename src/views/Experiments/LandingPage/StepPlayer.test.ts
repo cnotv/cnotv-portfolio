@@ -4,7 +4,7 @@ import type { App } from 'vue'
 import { CI_CHECKS, CI_REQUEST, CI_STAGES } from './config'
 import CiFlow from './CiFlow.vue'
 import StepPlayer from './StepPlayer.vue'
-import { stepState } from './stepPlayback'
+import { scrollRoom, stepState } from './stepPlayback'
 import type { StepPlayback } from './types'
 
 const { bendStage, createBendStage } = vi.hoisted(() => {
@@ -177,6 +177,127 @@ describe('StepPlayer', () => {
 
     // Assert
     expect([beforeScroll, onScreen, isLoading()]).toEqual([false, true, false])
+  })
+})
+
+describe('StepPlayer while scrolling', () => {
+  const FRAME = 100
+  interface FakeAnimation {
+    playbackRate: number
+    effect: { getTiming: () => { iterations: number } }
+  }
+  const createAnimation = (iterations: number): FakeAnimation => ({
+    playbackRate: 1,
+    effect: { getTiming: () => ({ iterations }) }
+  })
+  let animation: FakeAnimation
+  let loader: FakeAnimation
+  let runFrames: (count: number) => void
+
+  const scrollAlongTrack = (pixels: number): void => {
+    const player = host.querySelector('.step-player__stage')
+    if (player) Object.assign(player, { getBoundingClientRect: () => ({ top: pixels }) })
+    window.dispatchEvent(new Event('scroll'))
+  }
+  const trackRoom = (): number =>
+    parseFloat(
+      host
+        .querySelector<HTMLElement>('.step-player')
+        ?.style.getPropertyValue('--step-player-room') ?? ''
+    )
+
+  beforeEach(() => {
+    animation = createAnimation(1)
+    loader = createAnimation(Infinity)
+    const waiting: ((time: number) => void)[] = []
+    const clock = { time: 0 }
+    vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) =>
+      waiting.push(callback)
+    )
+    vi.stubGlobal('cancelAnimationFrame', () => waiting.splice(0))
+    runFrames = (count) =>
+      Array.from({ length: count }).forEach(() => {
+        clock.time += FRAME
+        waiting.splice(0).forEach((callback) => callback(clock.time))
+      })
+    mountPlayer(false)
+    const player = host.querySelector('.step-player__stage')
+    if (player) Object.assign(player, { getAnimations: () => [animation, loader] })
+  })
+  afterEach(() => {
+    app.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('plays faster after scrolling down, then eases back to the usual speed', async () => {
+    // Arrange
+    await scrollIntoView(true)
+
+    // Act
+    scrollAlongTrack(400)
+    runFrames(2)
+    const whileScrolling = animation.playbackRate
+    runFrames(100)
+
+    // Assert
+    expect(whileScrolling).toBeGreaterThan(1)
+    expect(animation.playbackRate).toBe(1)
+  })
+
+  it('keeps the loader turning at its usual speed while the steps play faster', async () => {
+    // Arrange
+    await scrollIntoView(true)
+
+    // Act
+    scrollAlongTrack(400)
+    runFrames(2)
+
+    // Assert
+    expect(animation.playbackRate).toBeGreaterThan(1)
+    expect(loader.playbackRate).toBe(1)
+  })
+
+  it.each([
+    { moment: 'scrolling up', isIntersecting: true, from: 400, to: 0 },
+    { moment: 'off screen', isIntersecting: false, from: 0, to: 400 },
+    { moment: 'the page scrolls without it being pinned', isIntersecting: true, from: 0, to: 0 }
+  ])('keeps the usual speed while $moment', async ({ isIntersecting, from, to }) => {
+    // Arrange
+    scrollAlongTrack(from)
+    await scrollIntoView(isIntersecting)
+
+    // Act
+    scrollAlongTrack(to)
+    runFrames(2)
+
+    // Assert
+    expect(animation.playbackRate).toBe(1)
+  })
+
+  it('stays pinned long enough to play every step, and no longer once they are played', async () => {
+    // Arrange
+    const roomToPlay = trackRoom()
+    scrollAlongTrack(300)
+
+    // Act
+    await finishAll()
+
+    // Assert
+    expect(roomToPlay).toBeCloseTo(scrollRoom(STEPS.map(({ text }) => text)))
+    expect(trackRoom()).toBe(300)
+  })
+
+  it('drops the rest of the boost when it leaves the screen', async () => {
+    // Arrange
+    await scrollIntoView(true)
+    scrollAlongTrack(400)
+    runFrames(2)
+
+    // Act
+    await scrollIntoView(false)
+
+    // Assert
+    expect(animation.playbackRate).toBe(1)
   })
 })
 
