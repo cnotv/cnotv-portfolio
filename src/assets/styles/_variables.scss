@@ -41,6 +41,8 @@
   --font-size-place: 1.875rem;
   --font-size-lead: clamp(1.25rem, 1.8vw, 1.625rem);
   --font-size-body: 1.125rem;
+  --font-size-flow-narrow: 1.5rem;
+  --font-size-flow-narrow-detail: 1.0625rem;
   --line-height-display: 1.2;
   --line-height-body: 1.55;
 
@@ -69,6 +71,12 @@
   --width-step: 14rem;
   --width-project: 26.25rem;
   --width-flow-narrow: 22rem;
+
+  // A workflow fits the screen it is pinned to: its images take what the diagram and the text leave
+  --height-step-player: min(100svh, 56.25rem);
+  --width-step-image: calc(clamp(14rem, 100svh - 29.5rem, 27rem) * 4 / 3);
+  --width-step-image-narrow: clamp(8rem, 24svh, 14rem);
+  --width-step-image-beside: 18rem;
 
   // The logo has room around it to turn without being cut
   --width-hero-logo: clamp(17rem, 36vw, 18rem);
@@ -99,6 +107,8 @@
   --stroke-flow-unbroken: 10 0;
   --stroke-flow-reveal: 9;
   --stroke-step: 2;
+  --radius-flow-reach: 17px;
+  --radius-flow-reach-narrow: 13px;
 
   // Motion
   --transition-object: 0.8s ease-out;

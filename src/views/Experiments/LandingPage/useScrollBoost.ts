@@ -1,25 +1,30 @@
 import { onMounted, onUnmounted, watch } from 'vue'
 import type { Ref } from 'vue'
-import { STEP_SCROLL_ARRIVAL } from './config'
 import { saveScroll, spendBoost } from './stepPlayback'
 
 interface ScrollBoostTarget {
-  /** Every animation inside it, the clock of the steps included, plays faster together. */
+  /** The stretch of the page the workflow stays pinned along. */
+  track: Ref<HTMLElement | null>
+  /** The workflow. Every animation inside it, the clock of the steps included, plays faster together. */
   player: Ref<HTMLElement | null>
-  /** The explanation, all of which has to be on screen before scrolling counts. */
-  panel: Ref<HTMLElement | null>
   isRunning: Ref<boolean>
 }
 
+interface PinnedScroll {
+  /** How many pixels the page has scrolled since the workflow was pinned. */
+  pinnedPixels: () => number
+}
+
 /**
- * Plays a workflow faster while the page scrolls down through it, and leaves the scrolling itself alone.
- * @param target The workflow, its explanation and whether it plays.
+ * Plays a pinned workflow faster while the page scrolls down along it, and leaves the scrolling itself alone.
+ * @param target The workflow, the track it is pinned along and whether it plays.
+ * @returns How far along the track it is.
  */
-export const useScrollBoost = ({ player, panel, isRunning }: ScrollBoostTarget): void => {
+export const useScrollBoost = ({ track, player, isRunning }: ScrollBoostTarget): PinnedScroll => {
   let savedSeconds = 0
   let frame = 0
   let lastFrameAt = 0
-  let lastScrollY = 0
+  let lastPinnedPixels = 0
 
   const setSpeed = (speed: number): void =>
     player.value?.getAnimations({ subtree: true }).forEach((animation) => {
@@ -47,18 +52,15 @@ export const useScrollBoost = ({ player, panel, isRunning }: ScrollBoostTarget):
     frame = requestAnimationFrame(playFrame)
   }
 
-  // Scrolling a workflow into view must not play its first steps away.
-  const hasArrived = (): boolean => {
-    if (!player.value || !panel.value) return false
-    const { top } = player.value.getBoundingClientRect()
-    const { bottom } = panel.value.getBoundingClientRect()
-    return top <= window.innerHeight * STEP_SCROLL_ARRIVAL && bottom <= window.innerHeight + 1
-  }
+  // A pinned workflow moves down along its track by exactly what the page scrolls.
+  const pinnedPixels = (): number =>
+    (player.value?.getBoundingClientRect().top ?? 0) -
+    (track.value?.getBoundingClientRect().top ?? 0)
 
   const onScroll = (): void => {
-    const pixels = window.scrollY - lastScrollY
-    lastScrollY = window.scrollY
-    if (pixels <= 0 || !isRunning.value || !hasArrived()) return
+    const pixels = pinnedPixels() - lastPinnedPixels
+    lastPinnedPixels += pixels
+    if (pixels <= 0 || !isRunning.value) return
     savedSeconds = saveScroll(savedSeconds, pixels)
     if (frame) return
     lastFrameAt = 0
@@ -70,7 +72,7 @@ export const useScrollBoost = ({ player, panel, isRunning }: ScrollBoostTarget):
   })
 
   onMounted(() => {
-    lastScrollY = window.scrollY
+    lastPinnedPixels = pinnedPixels()
     window.addEventListener('scroll', onScroll, { passive: true })
   })
 
@@ -78,4 +80,6 @@ export const useScrollBoost = ({ player, panel, isRunning }: ScrollBoostTarget):
     window.removeEventListener('scroll', onScroll)
     cancelAnimationFrame(frame)
   })
+
+  return { pinnedPixels }
 }

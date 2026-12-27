@@ -15,18 +15,18 @@ const CHECKS = CI_CHECKS.map(({ name }, index) => ({
   name,
   wideY: 20 + index * 40,
   resumeX: WIDE_RESUME_X[index],
-  narrowY: 104 + index * 36
+  narrowY: 70 + index * 26
 }))
 // The last stop is drawn on its own, because its name ends where the drawing does.
 const STAGES = [
-  { name: 'Merge', wideX: 640, narrowY: 408 },
-  { name: 'Image', wideX: 790, narrowY: 460 },
-  { name: 'Deploy', wideX: 930, narrowY: 512 }
+  { name: 'Merge', wideX: 640, narrowY: 288 },
+  { name: 'Image', wideX: 790, narrowY: 322 },
+  { name: 'Deploy', wideX: 930, narrowY: 356 }
 ]
-const END = { name: 'Monitoring', wideX: 1191, narrowY: 564 }
+const END = { name: 'Monitoring', wideX: 1191, narrowY: 390 }
 const STOPS = [...STAGES, END]
 
-const NARROW_REQUEST_Y = 20
+const NARROW_REQUEST_Y = 14
 // The checks follow the pull request, and the merge follows them.
 const FIRST_CHECK = 1
 const FIRST_STAGE = FIRST_CHECK + CHECKS.length
@@ -53,7 +53,13 @@ const NARROW_STRETCHES: TrailStretch[] = [
 </script>
 
 <template>
-  <svg class="flow flow--wide" viewBox="-1 -44 1202 364" role="group" :aria-label="DESCRIPTION">
+  <svg
+    class="flow flow--wide"
+    viewBox="-1 -44 1202 364"
+    preserveAspectRatio="xMinYMid"
+    role="group"
+    :aria-label="DESCRIPTION"
+  >
     <FlowTrail :stretches="WIDE_STRETCHES" :playback="playback" />
     <FlowNode :x="9" :y="160" :step="0" :label="CI_REQUEST.name" :playback="playback" />
     <text class="flow__stage" x="0" y="204">{{ CI_REQUEST.name }}</text>
@@ -89,7 +95,13 @@ const NARROW_STRETCHES: TrailStretch[] = [
     <text class="flow__stage flow__stage--end" x="1200" y="204">{{ END.name }}</text>
   </svg>
 
-  <svg class="flow flow--narrow" viewBox="-3 0 338 584" role="group" :aria-label="DESCRIPTION">
+  <svg
+    class="flow flow--narrow"
+    viewBox="-3 0 338 404"
+    preserveAspectRatio="xMinYMid"
+    role="group"
+    :aria-label="DESCRIPTION"
+  >
     <FlowTrail :stretches="NARROW_STRETCHES" :playback="playback" />
     <FlowNode
       :x="7"
@@ -98,8 +110,8 @@ const NARROW_STRETCHES: TrailStretch[] = [
       :label="CI_REQUEST.name"
       :playback="playback"
     />
-    <text class="flow__stage" x="32" y="20">{{ CI_REQUEST.name }}</text>
-    <text class="flow__stage flow__stage--small" x="40" y="66">Quality assurance</text>
+    <text class="flow__stage" x="32" :y="NARROW_REQUEST_Y">{{ CI_REQUEST.name }}</text>
+    <text class="flow__stage flow__stage--small" x="40" y="42">Quality assurance</text>
     <g v-for="({ name, narrowY }, index) in CHECKS" :key="name">
       <FlowNode
         :x="49"

@@ -72,7 +72,7 @@ const FlowBackdrop = defineAsyncComponent(async () => {
         {{ CI_LEAD }}
         <a class="inline-link" :href="CI_LINK.url">{{ CI_LINK.label }} ↗</a>
       </p>
-      <StepPlayer :steps="[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]">
+      <StepPlayer :steps="[CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]" has-image-beside>
         <template #diagram="{ playback }"><CiFlow :playback="playback" /></template>
       </StepPlayer>
     </section>

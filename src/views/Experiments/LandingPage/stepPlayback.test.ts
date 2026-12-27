@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readingSeconds, saveScroll, spendBoost, stepState } from './stepPlayback'
+import { readingSeconds, saveScroll, scrollRoom, spendBoost, stepState } from './stepPlayback'
 
 describe('readingSeconds', () => {
   it.each([
@@ -34,9 +34,8 @@ describe('stepState', () => {
 
 describe('saveScroll', () => {
   it.each([
-    { how: 'adds a second for every 25 pixels down', saved: 1, pixels: 50, result: 3 },
-    { how: 'ignores scrolling up', saved: 1, pixels: -50, result: 1 },
-    { how: 'stops at the longest boost', saved: 14, pixels: 4000, result: 15 }
+    { how: 'adds a second for every 12 pixels down', saved: 1, pixels: 24, result: 3 },
+    { how: 'ignores scrolling up', saved: 1, pixels: -50, result: 1 }
   ])('$how', ({ saved, pixels, result }) => {
     // Act
     const savedSeconds = saveScroll(saved, pixels)
@@ -46,9 +45,22 @@ describe('saveScroll', () => {
   })
 })
 
+describe('scrollRoom', () => {
+  it('is as long as playing every step by scrolling takes', () => {
+    // Arrange
+    const texts = ['one two three four', 'one two three four']
+
+    // Act
+    const room = scrollRoom(texts)
+
+    // Assert
+    expect(saveScroll(0, room)).toBeCloseTo(4.8)
+  })
+})
+
 describe('spendBoost', () => {
   it.each([
-    { moment: 'at top speed while much is saved', saved: 10, speed: 5, left: 9.6 },
+    { moment: 'at top speed while much is saved', saved: 10, speed: 10, left: 9.1 },
     { moment: 'slower as it runs out', saved: 1, speed: 3, left: 0.8 },
     { moment: 'at the usual speed once nothing noticeable is left', saved: 0.01, speed: 1, left: 0 }
   ])('plays $moment', ({ saved, speed, left }) => {

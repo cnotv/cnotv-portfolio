@@ -35,7 +35,7 @@ const pick = computed(() => properties.playback.pick)
     @click="pick?.(step)"
     @keydown.enter.space.prevent="pick?.(step)"
   >
-    <circle v-if="pick" class="flow-node__reach" r="17" />
+    <circle v-if="pick" class="flow-node__reach" />
     <circle class="flow-node__stop" :class="{ 'flow-node__stop--end': isEnd }" r="9" />
     <circle
       v-if="state === 'current'"
@@ -63,6 +63,7 @@ const pick = computed(() => properties.playback.pick)
 }
 
 .flow-node__reach {
+  r: var(--radius-flow-reach);
   fill: transparent;
 }
 

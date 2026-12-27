@@ -4,7 +4,7 @@ import type { App } from 'vue'
 import { CI_CHECKS, CI_REQUEST, CI_STAGES } from './config'
 import CiFlow from './CiFlow.vue'
 import StepPlayer from './StepPlayer.vue'
-import { stepState } from './stepPlayback'
+import { scrollRoom, stepState } from './stepPlayback'
 import type { StepPlayback } from './types'
 
 const { bendStage, createBendStage } = vi.hoisted(() => {
@@ -185,10 +185,17 @@ describe('StepPlayer while scrolling', () => {
   let animation: { playbackRate: number }
   let runFrames: (count: number) => void
 
-  const scrollTo = (position: number): void => {
-    vi.stubGlobal('scrollY', position)
+  const scrollAlongTrack = (pixels: number): void => {
+    const player = host.querySelector('.step-player__stage')
+    if (player) Object.assign(player, { getBoundingClientRect: () => ({ top: pixels }) })
     window.dispatchEvent(new Event('scroll'))
   }
+  const trackRoom = (): number =>
+    parseFloat(
+      host
+        .querySelector<HTMLElement>('.step-player')
+        ?.style.getPropertyValue('--step-player-room') ?? ''
+    )
 
   beforeEach(() => {
     animation = { playbackRate: 1 }
@@ -203,9 +210,8 @@ describe('StepPlayer while scrolling', () => {
         clock.time += FRAME
         waiting.splice(0).forEach((callback) => callback(clock.time))
       })
-    vi.stubGlobal('scrollY', 0)
     mountPlayer(false)
-    const player = host.querySelector('.step-player')
+    const player = host.querySelector('.step-player__stage')
     if (player) Object.assign(player, { getAnimations: () => [animation] })
   })
   afterEach(() => {
@@ -218,7 +224,7 @@ describe('StepPlayer while scrolling', () => {
     await scrollIntoView(true)
 
     // Act
-    scrollTo(400)
+    scrollAlongTrack(400)
     runFrames(2)
     const whileScrolling = animation.playbackRate
     runFrames(100)
@@ -229,44 +235,39 @@ describe('StepPlayer while scrolling', () => {
   })
 
   it.each([
-    { moment: 'scrolling up', isIntersecting: true, from: 400, to: 0, top: 0, bottom: 0 },
-    { moment: 'off screen', isIntersecting: false, from: 0, to: 400, top: 0, bottom: 0 },
-    {
-      moment: 'the explanation is still coming into view',
-      isIntersecting: true,
-      from: 0,
-      to: 400,
-      top: 0,
-      bottom: 5000
-    },
-    {
-      moment: 'the diagram is still coming up',
-      isIntersecting: true,
-      from: 0,
-      to: 400,
-      top: 500,
-      bottom: 0
-    }
-  ])('keeps the usual speed while $moment', async ({ isIntersecting, from, to, top, bottom }) => {
+    { moment: 'scrolling up', isIntersecting: true, from: 400, to: 0 },
+    { moment: 'off screen', isIntersecting: false, from: 0, to: 400 },
+    { moment: 'the page scrolls without it being pinned', isIntersecting: true, from: 0, to: 0 }
+  ])('keeps the usual speed while $moment', async ({ isIntersecting, from, to }) => {
     // Arrange
-    scrollTo(from)
+    scrollAlongTrack(from)
     await scrollIntoView(isIntersecting)
-    host
-      .querySelectorAll('.step-player, .step-player__panel')
-      .forEach((part) => Object.assign(part, { getBoundingClientRect: () => ({ top, bottom }) }))
 
     // Act
-    scrollTo(to)
+    scrollAlongTrack(to)
     runFrames(2)
 
     // Assert
     expect(animation.playbackRate).toBe(1)
   })
 
+  it('stays pinned long enough to play every step, and no longer once they are played', async () => {
+    // Arrange
+    const roomToPlay = trackRoom()
+    scrollAlongTrack(300)
+
+    // Act
+    await finishAll()
+
+    // Assert
+    expect(roomToPlay).toBeCloseTo(scrollRoom(STEPS.map(({ text }) => text)))
+    expect(trackRoom()).toBe(300)
+  })
+
   it('drops the rest of the boost when it leaves the screen', async () => {
     // Arrange
     await scrollIntoView(true)
-    scrollTo(400)
+    scrollAlongTrack(400)
     runFrames(2)
 
     // Act

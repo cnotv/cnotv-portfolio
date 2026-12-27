@@ -2,12 +2,18 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import StepList from './StepList.vue'
 import { STEP_PLAY_AREA } from './config'
-import { readingSeconds, stepState } from './stepPlayback'
+import { readingSeconds, scrollRoom, stepState } from './stepPlayback'
 import { useImageBend } from './useImageBend'
 import { useScrollBoost } from './useScrollBoost'
 import type { PhaseStep, StepPlayback } from './types'
 
-const properties = defineProps<{ steps: PhaseStep[] }>()
+interface Properties {
+  steps: PhaseStep[]
+  /** On a phone, stands the image beside the end of the diagram instead of under the text. */
+  hasImageBeside?: boolean
+}
+
+const properties = defineProps<Properties>()
 
 defineSlots<{
   /** The workflow's diagram, which draws the playback. */
@@ -16,8 +22,8 @@ defineSlots<{
 
 const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const track = ref<HTMLElement | null>(null)
 const player = ref<HTMLElement | null>(null)
-const panel = ref<HTMLElement | null>(null)
 const images = ref<HTMLImageElement[]>([])
 const bendCanvas = ref<HTMLCanvasElement | null>(null)
 const { isBending, prepare, bend } = useImageBend(bendCanvas)
@@ -28,7 +34,16 @@ const isOnScreen = ref(false)
 const isFinished = computed(() => explainedCount.value === properties.steps.length)
 const shownIndex = computed(() => Math.min(explainedCount.value, properties.steps.length - 1))
 const isRunning = computed(() => isOnScreen.value && !isFinished.value)
-useScrollBoost({ player, panel, isRunning })
+const { pinnedPixels } = useScrollBoost({ track, player, isRunning })
+
+// Once the steps are played, the rest of the way would only hold the page up. It is below the
+// screen, so taking it away moves nothing in view.
+const fullRoom = scrollRoom(properties.steps.map(({ text }) => text))
+const room = ref(fullRoom)
+watch(isFinished, (finished) => {
+  room.value = finished ? pinnedPixels() : fullRoom
+})
+
 const pick = (step: number): void => {
   explainedCount.value = step
 }
@@ -67,56 +82,83 @@ onUnmounted(() => observer?.disconnect())
 </script>
 
 <template>
-  <div ref="player" class="step-player">
-    <slot name="diagram" :playback="playback" />
-    <StepList v-if="isStill" :steps="steps" :columns="4" />
-    <div
-      v-else
-      ref="panel"
-      class="step-player__panel"
-      :class="{ 'step-player__panel--bending': isBending }"
-    >
-      <ol class="step-player__steps">
-        <!-- The other steps are only transparent, so search engines and screen readers get them all.
+  <div
+    ref="track"
+    class="step-player"
+    :class="{
+      'step-player--pinned': !isStill,
+      'step-player--image-beside': hasImageBeside
+    }"
+    :style="{ '--step-player-room': `${room}px` }"
+  >
+    <div ref="player" class="step-player__stage">
+      <slot name="diagram" :playback="playback" />
+      <StepList v-if="isStill" :steps="steps" :columns="4" />
+      <div v-else class="step-player__panel" :class="{ 'step-player__panel--bending': isBending }">
+        <ol class="step-player__steps">
+          <!-- The other steps are only transparent, so search engines and screen readers get them all.
              The shown one is also the clock: its animation ends when the text can have been read. -->
-        <li
-          v-for="({ name, text, image }, index) in steps"
-          :key="name"
-          class="step-player__step"
-          :class="{ 'step-player__step--shown': index === shownIndex }"
-          :data-state="stepState(index, explainedCount)"
-          :style="{
-            animationDuration: `${readingSeconds(text)}s`,
-            animationPlayState: isRunning ? 'running' : 'paused'
-          }"
-          @animationend="explainedCount = index + 1"
-        >
-          <h3 class="step-player__name">{{ name }}</h3>
-          <p class="step-player__text">{{ text }}</p>
-          <img
-            ref="images"
-            class="step-player__image"
-            :src="image.src"
-            :alt="image.alt"
-            width="1200"
-            height="900"
-            loading="lazy"
-          />
-        </li>
-      </ol>
-      <canvas ref="bendCanvas" class="step-player__bend" aria-hidden="true" />
+          <li
+            v-for="({ name, text, image }, index) in steps"
+            :key="name"
+            class="step-player__step"
+            :class="{ 'step-player__step--shown': index === shownIndex }"
+            :data-state="stepState(index, explainedCount)"
+            :style="{
+              animationDuration: `${readingSeconds(text)}s`,
+              animationPlayState: isRunning ? 'running' : 'paused'
+            }"
+            @animationend="explainedCount = index + 1"
+          >
+            <h3 class="step-player__name">{{ name }}</h3>
+            <p class="step-player__text">{{ text }}</p>
+            <img
+              ref="images"
+              class="step-player__image"
+              :src="image.src"
+              :alt="image.alt"
+              width="1200"
+              height="900"
+              loading="lazy"
+            />
+          </li>
+        </ol>
+        <canvas ref="bendCanvas" class="step-player__bend" aria-hidden="true" />
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.step-player {
-  display: grid;
+.step-player__stage {
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-12);
+}
+
+/* The diagram and its explanation share the screen, and stay on it until the page has scrolled the
+   room below them. A screen lower than this can't hold both. */
+@media (height >= 30rem) {
+  /* Not padding, which a sticky box can't move into. */
+  .step-player--pinned::after {
+    display: block;
+    height: var(--step-player-room);
+    content: '';
+  }
+
+  .step-player--pinned .step-player__stage {
+    position: sticky;
+    top: calc((100svh - var(--height-step-player)) / 2);
+    justify-content: center;
+    box-sizing: border-box;
+    height: var(--height-step-player);
+    padding: var(--spacing-4) 0;
+  }
 }
 
 .step-player__panel {
   position: relative;
+  flex: none;
 }
 
 .step-player__steps {
@@ -167,7 +209,8 @@ onUnmounted(() => observer?.disconnect())
 
 .step-player__image {
   grid-area: image;
-  width: 100%;
+  justify-self: end;
+  width: min(100%, var(--width-step-image));
   height: auto;
 }
 
@@ -194,12 +237,8 @@ onUnmounted(() => observer?.disconnect())
 }
 
 @media (width < 900px) {
-  /* The upright diagram fills a phone, so the explanation stays in view while it plays. */
-  .step-player__panel {
-    position: sticky;
-    bottom: 0;
-    padding: var(--spacing-4) 0;
-    background: var(--color-background);
+  .step-player__stage {
+    gap: var(--spacing-4);
   }
 
   .step-player__step {
@@ -207,14 +246,29 @@ onUnmounted(() => observer?.disconnect())
       'name' auto
       'text' 1fr
       'image' auto / 1fr;
+    gap: var(--spacing-1);
   }
 
-  .step-player__image {
-    width: var(--width-step);
+  .step-player__name {
+    font-size: var(--font-size-step);
   }
 
   .step-player__text {
     font-size: var(--font-size-body);
+  }
+
+  .step-player__image {
+    justify-self: start;
+    width: var(--width-step-image-narrow);
+  }
+
+  /* The end of the diagram leaves its right half free. */
+  .step-player--image-beside .step-player__image {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--spacing-4));
+    width: 45%;
+    max-width: var(--width-step-image-beside);
   }
 }
 </style>

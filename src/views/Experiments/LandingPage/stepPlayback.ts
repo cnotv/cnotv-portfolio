@@ -1,6 +1,5 @@
 import {
   STEP_SCROLL_EASE,
-  STEP_SCROLL_LONGEST,
   STEP_SCROLL_PIXELS,
   STEP_SCROLL_TOP_SPEED,
   STEP_SETTLE_SECONDS,
@@ -33,11 +32,19 @@ export const stepState = (index: number, explainedCount: number): StepState => {
 /**
  * Saves up scrolling as time to play faster.
  * @param savedSeconds The seconds already saved up.
- * @param pixels How far the page scrolled; up is negative and saves nothing.
+ * @param pixels How far the page scrolled through the workflow; up is negative and saves nothing.
  * @returns The seconds saved up now.
  */
 export const saveScroll = (savedSeconds: number, pixels: number): number =>
-  Math.min(savedSeconds + Math.max(pixels, 0) / STEP_SCROLL_PIXELS, STEP_SCROLL_LONGEST)
+  savedSeconds + Math.max(pixels, 0) / STEP_SCROLL_PIXELS
+
+/**
+ * How far the page scrolls while a workflow stays pinned: enough to play all of its steps.
+ * @param texts The explanations of the steps.
+ * @returns The distance in pixels.
+ */
+export const scrollRoom = (texts: string[]): number =>
+  texts.reduce((pixels, text) => pixels + readingSeconds(text) * STEP_SCROLL_PIXELS, 0)
 
 /**
  * Plays part of the saved-up seconds on top of the usual pace.
