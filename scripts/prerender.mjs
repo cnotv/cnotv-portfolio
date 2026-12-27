@@ -8,7 +8,8 @@ import { build } from 'vite'
 
 const PAGE = 'dist/index.html'
 const EMPTY_APP = '<div id="app"></div>'
-const OUTPUT = 'node_modules/.prerender'
+// Beside the sources, so Node reads it as the kind of module package.json declares.
+const OUTPUT = 'dist-ssr'
 
 // This second build is thrown away, so its source maps don't belong in Sentry.
 process.env.SENTRY_AUTH_TOKEN = ''
