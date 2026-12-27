@@ -21,18 +21,23 @@ const WIDE_STOPS = [
   { name: 'Check', skills: ['verify', 'finish-change'], x: 934 },
   { name: 'Ready', skills: ['open-pr'], x: 1064 }
 ]
-const NARROW_STOPS = [
-  { name: 'Start', skills: 'start, asks if unclear', y: 82 },
-  { name: 'Issue', skills: 'start-issue', y: 118 },
-  { name: 'Design', skills: 'ui', y: 154 },
-  { name: 'Build', skills: 'tests, then code', y: 190 },
-  { name: 'Draft PR', skills: 'open-pr', y: 226 },
-  { name: 'Check', skills: 'verify, finish-change', y: 262 },
-  { name: 'Ready', skills: 'open-pr', y: 298 }
+// On a phone the workflow takes two rows, and the line goes back to the left between them.
+const NARROW_INPUTS = [
+  { name: 'Chat request', y: 12 },
+  { name: 'Sentry report', y: 40 }
 ]
+const NARROW_STOPS = [
+  { name: 'Start', skills: ['start'], x: 168, y: 26 },
+  { name: 'Issue', skills: ['start-issue'], x: 230, y: 26 },
+  { name: 'Design', skills: ['ui'], x: 291, y: 26 },
+  { name: 'Build', skills: [], x: 25, y: 128 },
+  { name: 'Draft PR', skills: ['open-pr'], x: 96, y: 128 },
+  { name: 'Check', skills: ['verify', 'finish-change'], x: 169, y: 128 },
+  { name: 'Ready', skills: ['open-pr'], x: 237, y: 128 }
+]
+const NARROW_END = { x: 326, y: 128 }
 
 const WIDE_END_X = 1180
-const NARROW_END_Y = 334
 
 // Both inputs are the request, so their lines run into the start together.
 const WIDE_STRETCHES: TrailStretch[] = [
@@ -40,8 +45,11 @@ const WIDE_STRETCHES: TrailStretch[] = [
   ...WIDE_STOPS.map(({ x }, index) => [`M${WIDE_STOPS[index + 1]?.x ?? WIDE_END_X},170 H${x}`])
 ]
 const NARROW_STRETCHES: TrailStretch[] = [
-  ['M37,82 V38 C37,22 44,14 56,14', 'M37,82 V60 C37,48 44,42 56,42'],
-  ...NARROW_STOPS.map(({ y }, index) => [`M37,${NARROW_STOPS[index + 1]?.y ?? NARROW_END_Y} V${y}`])
+  NARROW_INPUTS.map(({ y }) => `M168,26 H164 C148,26 148,${y} 134,${y}`),
+  ...[...NARROW_STOPS.slice(1), NARROW_END].map(({ x, y }, index) => {
+    const from = NARROW_STOPS[index]
+    return [from.y === y ? `M${x},${y} H${from.x}` : `M${x},${y} H3 V88 H332 V${from.y} H${from.x}`]
+  })
 ]
 </script>
 
@@ -112,18 +120,25 @@ const NARROW_STRETCHES: TrailStretch[] = [
 
   <svg
     class="flow flow--narrow"
-    viewBox="0 0 335 348"
+    viewBox="-1 0 338 204"
     preserveAspectRatio="xMinYMid"
     role="group"
     :aria-label="DESCRIPTION"
   >
-    <text class="flow__stage flow__stage--small" x="80" y="14">Chat request</text>
-    <text class="flow__stage flow__stage--small" x="80" y="42">Sentry report</text>
+    <text
+      v-for="{ name, y } in NARROW_INPUTS"
+      :key="name"
+      class="flow__stage flow__stage--small"
+      x="0"
+      :y="y"
+    >
+      {{ name }}
+    </text>
     <FlowTrail :stretches="NARROW_STRETCHES" :playback="playback" />
     <FlowNode
-      v-for="y in [14, 42]"
-      :key="y"
-      :x="61"
+      v-for="{ name, y } in NARROW_INPUTS"
+      :key="`${name} stop`"
+      :x="130"
       :y="y"
       :step="0"
       label="Request"
@@ -131,22 +146,34 @@ const NARROW_STRETCHES: TrailStretch[] = [
     />
     <path
       class="flow__line"
-      d="M31,262 H19 C12,262 7,257 7,250 V202 C7,195 12,190 19,190 H25 M19,185 L25,190 L19,195"
+      d="M169,112 V108 Q169,102 163,102 H31 Q25,102 25,108 V113 M20,108 L25,113 L30,108"
     />
-    <g v-for="({ name, skills, y }, index) in NARROW_STOPS" :key="name">
-      <FlowNode :x="37" :y="y" :step="index + 1" :label="name" :playback="playback" />
-      <text class="flow__stage flow__stage--small" x="66" :y="y">{{ name }}</text>
-      <text class="flow__detail" x="162" :y="y">{{ skills }}</text>
+    <g v-for="({ name, skills, x, y }, index) in NARROW_STOPS" :key="name">
+      <FlowNode :x="x" :y="y" :step="index + 1" :label="name" :playback="playback" />
+      <text class="flow__stage flow__stage--small flow__stage--middle" :x="x" :y="y + 26">
+        {{ name }}
+      </text>
+      <text
+        v-for="(skill, line) in skills"
+        :key="skill"
+        class="flow__detail flow__detail--fine flow__detail--middle"
+        :x="x"
+        :y="y + 46 + line * 16"
+      >
+        {{ skill }}
+      </text>
     </g>
     <FlowNode
-      :x="37"
-      :y="NARROW_END_Y"
+      :x="NARROW_END.x"
+      :y="NARROW_END.y"
       :step="NARROW_STOPS.length + 1"
       label="Merge"
       :playback="playback"
       is-end
     />
-    <text class="flow__stage flow__stage--small" x="66" :y="NARROW_END_Y">Merge</text>
+    <text class="flow__stage flow__stage--small flow__stage--end" x="335" :y="NARROW_END.y + 26">
+      Merge
+    </text>
   </svg>
 </template>
 

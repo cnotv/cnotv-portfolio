@@ -68,6 +68,10 @@
   font-size: var(--font-size-flow-narrow-detail);
 }
 
+.flow--narrow .flow__detail--fine {
+  font-size: var(--font-size-flow-narrow-fine);
+}
+
 .flow--narrow {
   --radius-flow-reach: var(--radius-flow-reach-narrow);
 }
