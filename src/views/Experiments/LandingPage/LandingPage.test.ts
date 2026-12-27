@@ -86,7 +86,7 @@ describe('LandingPage', () => {
 
   it('takes a chat request or a Sentry report through design to the merge', () => {
     // Act
-    const [diagram] = host.querySelectorAll('svg.flow--wide[aria-label*="Sentry report"]')
+    const [diagram] = host.querySelectorAll('svg[aria-label*="Sentry report"]')
     const stages = [...diagram.querySelectorAll('.flow__stage')].map(({ textContent }) =>
       textContent?.trim()
     )
@@ -123,9 +123,9 @@ describe('LandingPage', () => {
     expect(played).toEqual(steps)
   })
 
-  it.each(['wide', 'narrow'])('has a stop to pick for every step in the %s diagrams', (drawing) => {
+  it('has a stop to pick for every step in the diagrams', () => {
     // Act
-    const stops = [...host.querySelectorAll(`.flow--${drawing}`)].map((diagram) => [
+    const stops = [...host.querySelectorAll('.flow-window')].map((diagram) => [
       ...new Set(
         [...diagram.querySelectorAll('.flow-node')].map(
           (stop) => stop.matches('[role="button"]') && stop.getAttribute('aria-label')

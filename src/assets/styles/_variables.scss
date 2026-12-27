@@ -43,9 +43,6 @@
   --font-size-body: 1.125rem;
   --font-size-step-name-narrow: 2.25rem;
   --font-size-step-text-narrow: 1.125rem;
-  --font-size-flow-narrow: 1.375rem;
-  --font-size-flow-narrow-detail: 1.0625rem;
-  --font-size-flow-narrow-fine: 0.8125rem;
   --line-height-display: 1.2;
   --line-height-body: 1.55;
 
@@ -73,7 +70,6 @@
   --width-lead-wide: 40rem;
   --width-step: 14rem;
   --width-project: 26.25rem;
-  --width-flow-narrow: 22rem;
 
   // A workflow fits the screen it is pinned to: its images take what the diagram and the text leave
   --height-step-player: min(100svh, 56.25rem);
@@ -83,6 +79,13 @@
     (var(--height-step-player) - var(--height-step-words-narrow)) * 4 / 3
   );
   --height-step-words-narrow: 28rem;
+
+  // On a phone, the part of a workflow that shows around the current step
+  --height-flow-window: 12.5rem;
+  --size-flow-unit: 0.85px;
+  --mask-flow-window:
+    linear-gradient(to right, transparent, black 2rem calc(100% - 2rem), transparent),
+    linear-gradient(to bottom, transparent, black 0.75rem calc(100% - 0.75rem), transparent);
 
   // The logo has room around it to turn without being cut
   --width-hero-logo: clamp(17rem, 36vw, 18rem);
@@ -114,12 +117,12 @@
   --stroke-flow-reveal: 9;
   --stroke-step: 2;
   --radius-flow-reach: 17px;
-  --radius-flow-reach-narrow: 13px;
 
   // Motion
   --transition-object: 0.8s ease-out;
   --transition-break: 0.7s ease-in-out;
   --transition-step: 0.5s ease-out;
+  --transition-flow-window: 0.8s ease-in-out;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -142,11 +145,13 @@
 }
 
 // Smaller words on a low phone, so the image keeps a readable size
-@media (height < 40rem) {
+@media (height < 41rem) {
   :root {
     --font-size-step-name-narrow: 1.75rem;
     --font-size-step-text-narrow: 1rem;
     --height-step-words-narrow: 25rem;
+    --height-flow-window: 10.5rem;
+    --size-flow-unit: 0.7px;
   }
 }
 

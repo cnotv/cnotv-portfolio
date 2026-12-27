@@ -169,6 +169,11 @@ onUnmounted(() => observer?.disconnect())
 </template>
 
 <style scoped>
+/* A drawing wider than a phone must not widen the page with it. */
+.step-player {
+  min-width: 0;
+}
+
 .step-player__stage {
   display: flex;
   flex-direction: column;

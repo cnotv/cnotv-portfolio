@@ -1,20 +1,4 @@
 /* Shared by both workflow diagrams. Sizes are in the drawing's own units, so they scale with it. */
-.flow {
-  display: block;
-
-  /* Gives way when the screen is too low for it and the explanation. */
-  flex: 0 1 auto;
-  width: 100%;
-  min-height: 0;
-  height: auto;
-  overflow: visible;
-}
-
-.flow--narrow {
-  display: none;
-  max-width: var(--width-flow-narrow);
-}
-
 .flow__line,
 .flow__feed {
   fill: none;
@@ -57,31 +41,4 @@
 .flow__stage--middle,
 .flow__detail--middle {
   text-anchor: middle;
-}
-
-/* On a phone the names are smaller and closer, so the whole workflow fits. */
-.flow--narrow .flow__stage {
-  font-size: var(--font-size-flow-narrow);
-}
-
-.flow--narrow .flow__detail {
-  font-size: var(--font-size-flow-narrow-detail);
-}
-
-.flow--narrow .flow__detail--fine {
-  font-size: var(--font-size-flow-narrow-fine);
-}
-
-.flow--narrow {
-  --radius-flow-reach: var(--radius-flow-reach-narrow);
-}
-
-@media (width < 900px) {
-  .flow--wide {
-    display: none;
-  }
-
-  .flow--narrow {
-    display: block;
-  }
 }
