@@ -170,7 +170,7 @@ describe('LandingPage', () => {
     )
 
     // Assert
-    expect(labels).toHaveLength(4)
+    expect(labels).toHaveLength(2)
     labels.forEach((label) => expect(label).toMatch(/pull request/i))
   })
 })
