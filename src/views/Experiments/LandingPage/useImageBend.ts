@@ -1,6 +1,6 @@
 import { onUnmounted, ref } from 'vue'
 import type { Ref } from 'vue'
-import { BEND_MARGIN, BEND_SECONDS, OBJECT_MAX_PIXEL_RATIO } from './config'
+import { BEND_MARGIN, OBJECT_MAX_PIXEL_RATIO } from './config'
 import { pageLoaded } from '@/utils/pageLoaded'
 import type { BendDirection, BendStage } from './types'
 
@@ -9,8 +9,16 @@ interface ImageBend {
   isBending: Ref<boolean>
   /** Loads Three.js, once, when the images are about to be needed. */
   prepare: () => Promise<void>
-  /** Bends one image into the next. Does nothing until everything it needs is there. */
-  bend: (before: HTMLImageElement, after: HTMLImageElement, direction: BendDirection) => void
+  /**
+   * Bends one image into the next, as far as the share says on every frame until it is 1. Does
+   * nothing until everything it needs is there.
+   */
+  bend: (
+    before: HTMLImageElement,
+    after: HTMLImageElement,
+    direction: BendDirection,
+    share: () => number
+  ) => void
 }
 
 const isLoaded = ({ complete, naturalWidth }: HTMLImageElement): boolean =>
@@ -55,24 +63,28 @@ export const useImageBend = (canvas: Ref<HTMLCanvasElement | null>): ImageBend =
     }
   }
 
-  const bend: ImageBend['bend'] = (before, after, direction) => {
+  const bend: ImageBend['bend'] = (before, after, direction, share) => {
     cancelAnimationFrame(frame)
     isBending.value = false
     const bendStage = stage
-    if (!bendStage || !canvas.value || !isLoaded(before) || !isLoaded(after)) return
+    if (share() >= 1 || !bendStage || !canvas.value || !isLoaded(before) || !isLoaded(after)) return
 
     placeOver(canvas.value, after)
     bendStage.setImages(before, after, direction)
-    bendStage.draw(0)
     isBending.value = true
-    const startedAt = performance.now()
-    const drawFrame = (now: number): void => {
-      const share = Math.min(Math.max(now - startedAt, 0) / 1000 / BEND_SECONDS, 1)
-      bendStage.draw(share)
-      if (share < 1) frame = requestAnimationFrame(drawFrame)
-      else isBending.value = false
+    let drawnShare = -1
+    const drawFrame = (): void => {
+      const nextShare = share()
+      if (nextShare >= 1) {
+        isBending.value = false
+        return
+      }
+      // It stands still while the workflow is off screen.
+      if (nextShare !== drawnShare) bendStage.draw(nextShare)
+      drawnShare = nextShare
+      frame = requestAnimationFrame(drawFrame)
     }
-    frame = requestAnimationFrame(drawFrame)
+    drawFrame()
   }
 
   onUnmounted(() => {

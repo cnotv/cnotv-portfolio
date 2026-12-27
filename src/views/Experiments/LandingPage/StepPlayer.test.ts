@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import type { App } from 'vue'
-import { CI_CHECKS, CI_REQUEST, CI_STAGES } from './config'
+import { CI_CHECKS, CI_REQUEST, CI_STAGES, STEP_SCROLL_PIXELS } from './config'
 import CiFlow from './CiFlow.vue'
 import StepPlayer from './StepPlayer.vue'
-import { scrollRoom, stepState } from './stepPlayback'
+import { readingSeconds, stepState } from './stepPlayback'
 import type { StepPlayback } from './types'
 
 const { bendStage, createBendStage } = vi.hoisted(() => {
@@ -17,6 +17,9 @@ await import('./bendStage')
 
 const STEPS = [CI_REQUEST, ...CI_CHECKS, ...CI_STAGES]
 const LAST = STEPS.length - 1
+
+// jsdom has no animations.
+Object.assign(Element.prototype, { getAnimations: () => [] })
 
 let host: HTMLElement
 let app: App
@@ -181,23 +184,26 @@ describe('StepPlayer', () => {
 })
 
 describe('StepPlayer while scrolling', () => {
-  const FRAME = 100
   interface FakeAnimation {
-    playbackRate: number
+    animationName: string
+    currentTime: number
     effect: { getTiming: () => { iterations: number } }
   }
+  const DURATIONS = STEPS.map(({ text }) => readingSeconds(text))
   const createAnimation = (iterations: number): FakeAnimation => ({
-    playbackRate: 1,
+    animationName: 'animation',
+    currentTime: 0,
     effect: { getTiming: () => ({ iterations }) }
   })
-  let animation: FakeAnimation
+  let clock: FakeAnimation
   let loader: FakeAnimation
-  let runFrames: (count: number) => void
 
-  const scrollAlongTrack = (pixels: number): void => {
+  const scrollAlongTrack = async (pixels: number): Promise<void> => {
     const player = host.querySelector('.step-player__stage')
     if (player) Object.assign(player, { getBoundingClientRect: () => ({ top: pixels }) })
     window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    await nextTick()
   }
   const trackRoom = (): number =>
     parseFloat(
@@ -205,99 +211,101 @@ describe('StepPlayer while scrolling', () => {
         .querySelector<HTMLElement>('.step-player')
         ?.style.getPropertyValue('--step-player-room') ?? ''
     )
+  const pixelsFor = (seconds: number): number => seconds * STEP_SCROLL_PIXELS
 
-  beforeEach(() => {
-    animation = createAnimation(1)
+  beforeEach(async () => {
+    clock = createAnimation(1)
     loader = createAnimation(Infinity)
-    const waiting: ((time: number) => void)[] = []
-    const clock = { time: 0 }
-    vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) =>
-      waiting.push(callback)
-    )
-    vi.stubGlobal('cancelAnimationFrame', () => waiting.splice(0))
-    runFrames = (count) =>
-      Array.from({ length: count }).forEach(() => {
-        clock.time += FRAME
-        waiting.splice(0).forEach((callback) => callback(clock.time))
-      })
+    vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) => {
+      callback(0)
+      return 0
+    })
     mountPlayer(false)
-    const player = host.querySelector('.step-player__stage')
-    if (player) Object.assign(player, { getAnimations: () => [animation, loader] })
+    host.querySelectorAll('li').forEach((step) => {
+      Object.assign(step, { getAnimations: () => [clock, loader] })
+    })
+    await scrollIntoView(true)
   })
   afterEach(() => {
     app.unmount()
     vi.unstubAllGlobals()
   })
 
-  it('plays faster after scrolling down, then eases back to the usual speed', async () => {
-    // Arrange
-    await scrollIntoView(true)
-
+  it('moves the step by exactly what was scrolled, on and back', async () => {
     // Act
-    scrollAlongTrack(400)
-    runFrames(2)
-    const whileScrolling = animation.playbackRate
-    runFrames(100)
+    await scrollAlongTrack(pixelsFor(3))
+    const afterDown = clock.currentTime
+    await scrollAlongTrack(pixelsFor(1))
 
     // Assert
-    expect(whileScrolling).toBeGreaterThan(1)
-    expect(animation.playbackRate).toBe(1)
+    expect(afterDown).toBeCloseTo(3000)
+    expect(clock.currentTime).toBeCloseTo(1000)
+    expect(stepStates()).toEqual(statesAfter(0))
   })
 
-  it('keeps the loader turning at its usual speed while the steps play faster', async () => {
-    // Arrange
-    await scrollIntoView(true)
-
+  it('goes on to a later step and back to an earlier one', async () => {
     // Act
-    scrollAlongTrack(400)
-    runFrames(2)
+    await scrollAlongTrack(pixelsFor(DURATIONS[0] + DURATIONS[1] + 1))
+    const afterDown = stepStates()
+    await scrollAlongTrack(pixelsFor(DURATIONS[0] + 1))
 
     // Assert
-    expect(animation.playbackRate).toBeGreaterThan(1)
-    expect(loader.playbackRate).toBe(1)
+    expect(afterDown).toEqual(statesAfter(2))
+    expect(stepStates()).toEqual(statesAfter(1))
+    expect(clock.currentTime).toBeCloseTo(1000)
   })
 
-  it.each([
-    { moment: 'scrolling up', isIntersecting: true, from: 400, to: 0 },
-    { moment: 'off screen', isIntersecting: false, from: 0, to: 400 },
-    { moment: 'the page scrolls without it being pinned', isIntersecting: true, from: 0, to: 0 }
-  ])('keeps the usual speed while $moment', async ({ isIntersecting, from, to }) => {
+  it('carries on from where the steps have played to by themselves', async () => {
     // Arrange
-    scrollAlongTrack(from)
-    await scrollIntoView(isIntersecting)
+    clock.currentTime = 2000
 
     // Act
-    scrollAlongTrack(to)
-    runFrames(2)
+    await scrollAlongTrack(pixelsFor(1))
 
     // Assert
-    expect(animation.playbackRate).toBe(1)
+    expect(clock.currentTime).toBeCloseTo(3000)
   })
 
-  it('stays pinned long enough to play every step, and no longer once they are played', async () => {
+  it('waits while the page scrolls and carries on once it stops', async () => {
+    // Act
+    await scrollAlongTrack(pixelsFor(1))
+    const whileScrolling = isLoading()
+
+    // Assert
+    expect(whileScrolling).toBe(false)
+    await vi.waitFor(() => expect(isLoading()).toBe(true))
+  })
+
+  it('leaves the loader turning', async () => {
+    // Act
+    await scrollAlongTrack(pixelsFor(3))
+
+    // Assert
+    const spinner = host.querySelector<SVGElement>('.flow-node__loader')
+    expect(spinner?.style.animationPlayState).toBe('running')
+    expect(loader.currentTime).toBe(0)
+  })
+
+  it('has played every step when the workflow is let go', async () => {
+    // Act
+    await scrollAlongTrack(trackRoom())
+
+    // Assert
+    expect(stepStates()).toEqual(statesAfter(STEPS.length))
+  })
+
+  it('stays pinned only for as long as steps are left', async () => {
     // Arrange
     const roomToPlay = trackRoom()
-    scrollAlongTrack(300)
 
     // Act
+    await finishReading()
+    const roomAfterOne = trackRoom()
     await finishAll()
 
     // Assert
-    expect(roomToPlay).toBeCloseTo(scrollRoom(STEPS.map(({ text }) => text)))
-    expect(trackRoom()).toBe(300)
-  })
-
-  it('drops the rest of the boost when it leaves the screen', async () => {
-    // Arrange
-    await scrollIntoView(true)
-    scrollAlongTrack(400)
-    runFrames(2)
-
-    // Act
-    await scrollIntoView(false)
-
-    // Assert
-    expect(animation.playbackRate).toBe(1)
+    expect(roomToPlay - roomAfterOne).toBeCloseTo(pixelsFor(DURATIONS[0]))
+    expect(trackRoom()).toBe(0)
   })
 })
 
@@ -331,6 +339,7 @@ describe('StepPlayer image bend', () => {
 
     // Act
     await pickStop(stop)
+    await nextTick()
 
     // Assert
     expect(bendStage.setImages).toHaveBeenCalledWith(imageOf('Merge'), imageOf(stop), direction)

@@ -1,14 +1,5 @@
-import {
-  STEP_SCROLL_EASE,
-  STEP_SCROLL_PIXELS,
-  STEP_SCROLL_TOP_SPEED,
-  STEP_SETTLE_SECONDS,
-  STEP_WORDS_PER_SECOND
-} from './config'
-import type { ScrollBoost, StepState } from './types'
-
-// Below this many seconds the eased speed can't be told from the usual one.
-const NOTICEABLE_SECONDS = 0.05
+import { STEP_SCROLL_PIXELS, STEP_SETTLE_SECONDS, STEP_WORDS_PER_SECOND } from './config'
+import type { StepPosition, StepState } from './types'
 
 /**
  * How long an explanation stays before the next one takes its place.
@@ -29,34 +20,37 @@ export const stepState = (index: number, explainedCount: number): StepState => {
   return index === explainedCount ? 'current' : 'waiting'
 }
 
-/**
- * Saves up scrolling as time to play faster.
- * @param savedSeconds The seconds already saved up.
- * @param pixels How far the page scrolled through the workflow; up is negative and saves nothing.
- * @returns The seconds saved up now.
- */
-export const saveScroll = (savedSeconds: number, pixels: number): number =>
-  savedSeconds + Math.max(pixels, 0) / STEP_SCROLL_PIXELS
+const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0)
 
 /**
- * How far the page scrolls while a workflow stays pinned: enough to play all of its steps.
- * @param texts The explanations of the steps.
+ * How far the page scrolls to play what is left of a workflow.
+ * @param durations The seconds each step is explained for.
+ * @param position How far the workflow has played.
  * @returns The distance in pixels.
  */
-export const scrollRoom = (texts: string[]): number =>
-  texts.reduce((pixels, text) => pixels + readingSeconds(text) * STEP_SCROLL_PIXELS, 0)
+export const scrollRoom = (durations: number[], { step, seconds }: StepPosition): number =>
+  Math.max(sum(durations.slice(step)) - seconds, 0) * STEP_SCROLL_PIXELS
 
 /**
- * Plays part of the saved-up seconds on top of the usual pace.
- * @param savedSeconds The seconds saved up by scrolling.
- * @param elapsedSeconds The time since the last frame.
- * @returns The speed for this frame and what is left for the next.
+ * Moves a workflow by what the page scrolled along it.
+ * @param durations The seconds each step is explained for.
+ * @param position How far the workflow has played.
+ * @param pixels How far the page scrolled; up is negative.
+ * @param pixelsLeft How far it can still scroll before the workflow is let go.
+ * @returns Where that leaves the workflow. With no pixels left it is at its end, also when it played
+ * on by itself in the meantime.
  */
-export const spendBoost = (savedSeconds: number, elapsedSeconds: number): ScrollBoost => {
-  if (savedSeconds < NOTICEABLE_SECONDS) return { savedSeconds: 0, speed: 1 }
-  const extraSpeed = Math.min(savedSeconds * STEP_SCROLL_EASE, STEP_SCROLL_TOP_SPEED - 1)
-  return {
-    savedSeconds: Math.max(savedSeconds - extraSpeed * elapsedSeconds, 0),
-    speed: 1 + extraSpeed
-  }
+export const scrollSteps = (
+  durations: number[],
+  position: StepPosition,
+  pixels: number,
+  pixelsLeft: number
+): StepPosition => {
+  const finished = { step: durations.length, seconds: 0 }
+  // The browser rounds the end of the scrolling to its own pixels.
+  if (pixels > 0 && pixelsLeft < 1) return finished
+  const played = sum(durations.slice(0, position.step)) + position.seconds
+  const target = Math.max(played + pixels / STEP_SCROLL_PIXELS, 0)
+  const step = durations.findIndex((_, index) => target < sum(durations.slice(0, index + 1)))
+  return step < 0 ? finished : { step, seconds: target - sum(durations.slice(0, step)) }
 }

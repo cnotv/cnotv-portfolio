@@ -16,18 +16,20 @@ export type StepState = 'explained' | 'current' | 'waiting'
 export interface StepPlayback {
   explainedCount: number
   isRunning: boolean
+  /** Whether the current step goes on by itself, which it doesn't while the page scrolls it. */
+  isPlaying: boolean
   /** How long the current step is explained for. */
   seconds: number
   /** Goes to a step. Missing when nothing plays, because every step then shows at once. */
   pick?: (step: number) => void
 }
 
-/** How fast a workflow plays because of scrolling. */
-export interface ScrollBoost {
-  /** Seconds of the steps that scrolling asked for and that are still to be played. */
-  savedSeconds: number
-  /** How many times faster than usual the steps play. */
-  speed: number
+/** A moment of a workflow. */
+export interface StepPosition {
+  /** The step being explained, or the number of steps once all are. */
+  step: number
+  /** How long it has been explained for. */
+  seconds: number
 }
 
 /**
