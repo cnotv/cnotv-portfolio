@@ -5,7 +5,7 @@ import { saveScroll, spendBoost } from './stepPlayback'
 interface ScrollBoostTarget {
   /** The stretch of the page the workflow stays pinned along. */
   track: Ref<HTMLElement | null>
-  /** The workflow. Every animation inside it, the clock of the steps included, plays faster together. */
+  /** The workflow. Its animations play faster together, the clock of the steps included. */
   player: Ref<HTMLElement | null>
   isRunning: Ref<boolean>
 }
@@ -14,6 +14,14 @@ interface PinnedScroll {
   /** How many pixels the page has scrolled since the workflow was pinned. */
   pinnedPixels: () => number
 }
+
+/**
+ * Tells the loader of the current step, which turns until the step ends and so has no progress to speed up.
+ * @param animation An animation of the workflow.
+ * @returns Whether it repeats without end.
+ */
+const isEndless = (animation: Animation): boolean =>
+  animation.effect?.getTiming().iterations === Infinity
 
 /**
  * Plays a pinned workflow faster while the page scrolls down along it, and leaves the scrolling itself alone.
@@ -27,9 +35,12 @@ export const useScrollBoost = ({ track, player, isRunning }: ScrollBoostTarget):
   let lastPinnedPixels = 0
 
   const setSpeed = (speed: number): void =>
-    player.value?.getAnimations({ subtree: true }).forEach((animation) => {
-      animation.playbackRate = speed
-    })
+    player.value
+      ?.getAnimations({ subtree: true })
+      .filter((animation) => !isEndless(animation))
+      .forEach((animation) => {
+        animation.playbackRate = speed
+      })
 
   const stop = (): void => {
     if (!frame) return

@@ -182,7 +182,16 @@ describe('StepPlayer', () => {
 
 describe('StepPlayer while scrolling', () => {
   const FRAME = 100
-  let animation: { playbackRate: number }
+  interface FakeAnimation {
+    playbackRate: number
+    effect: { getTiming: () => { iterations: number } }
+  }
+  const createAnimation = (iterations: number): FakeAnimation => ({
+    playbackRate: 1,
+    effect: { getTiming: () => ({ iterations }) }
+  })
+  let animation: FakeAnimation
+  let loader: FakeAnimation
   let runFrames: (count: number) => void
 
   const scrollAlongTrack = (pixels: number): void => {
@@ -198,7 +207,8 @@ describe('StepPlayer while scrolling', () => {
     )
 
   beforeEach(() => {
-    animation = { playbackRate: 1 }
+    animation = createAnimation(1)
+    loader = createAnimation(Infinity)
     const waiting: ((time: number) => void)[] = []
     const clock = { time: 0 }
     vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) =>
@@ -212,7 +222,7 @@ describe('StepPlayer while scrolling', () => {
       })
     mountPlayer(false)
     const player = host.querySelector('.step-player__stage')
-    if (player) Object.assign(player, { getAnimations: () => [animation] })
+    if (player) Object.assign(player, { getAnimations: () => [animation, loader] })
   })
   afterEach(() => {
     app.unmount()
@@ -232,6 +242,19 @@ describe('StepPlayer while scrolling', () => {
     // Assert
     expect(whileScrolling).toBeGreaterThan(1)
     expect(animation.playbackRate).toBe(1)
+  })
+
+  it('keeps the loader turning at its usual speed while the steps play faster', async () => {
+    // Arrange
+    await scrollIntoView(true)
+
+    // Act
+    scrollAlongTrack(400)
+    runFrames(2)
+
+    // Assert
+    expect(animation.playbackRate).toBeGreaterThan(1)
+    expect(loader.playbackRate).toBe(1)
   })
 
   it.each([
