@@ -200,7 +200,7 @@ export const STEP_WORDS_PER_SECOND = 5
 /** The steps play while they cross the middle half of the screen, as an observer's root margin. */
 export const STEP_PLAY_AREA = '-25% 0px'
 /** Scrolling this many pixels through a pinned workflow moves its steps by one second. */
-export const STEP_SCROLL_PIXELS = 12
+export const STEP_SCROLL_PIXELS = 24
 /** Milliseconds without scrolling after which the steps carry on by themselves. */
 export const STEP_SCROLL_REST = 150
 

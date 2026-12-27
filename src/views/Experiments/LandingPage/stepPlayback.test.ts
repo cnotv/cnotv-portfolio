@@ -34,8 +34,8 @@ describe('stepState', () => {
 
 describe('scrollRoom', () => {
   it.each([
-    { moment: 'at the start', position: { step: 0, seconds: 0 }, room: 108 },
-    { moment: 'half way', position: { step: 1, seconds: 1 }, room: 60 },
+    { moment: 'at the start', position: { step: 0, seconds: 0 }, room: 216 },
+    { moment: 'half way', position: { step: 1, seconds: 1 }, room: 120 },
     { moment: 'at the end', position: { step: 3, seconds: 0 }, room: 0 }
   ])('is what playing the rest by scrolling takes $moment', ({ position, room }) => {
     // Act
@@ -50,13 +50,13 @@ describe('scrollSteps', () => {
   const DURATIONS = [3, 4, 2]
 
   it.each([
-    { how: 'on within the step', pixels: 12, left: 48, step: 1, seconds: 2 },
-    { how: 'on to a later step', pixels: 48, left: 12, step: 2, seconds: 1 },
-    { how: 'back within the step', pixels: -6, left: 66, step: 1, seconds: 0.5 },
-    { how: 'back to an earlier step', pixels: -24, left: 84, step: 0, seconds: 2 },
-    { how: 'back no further than the start', pixels: -500, left: 560, step: 0, seconds: 0 },
-    { how: 'to the end once no way is left', pixels: 10, left: 0.4, step: 3, seconds: 0 },
-    { how: 'to the end when it gets there first', pixels: 80, left: 30, step: 3, seconds: 0 }
+    { how: 'on within the step', pixels: 24, left: 96, step: 1, seconds: 2 },
+    { how: 'on to a later step', pixels: 96, left: 24, step: 2, seconds: 1 },
+    { how: 'back within the step', pixels: -12, left: 132, step: 1, seconds: 0.5 },
+    { how: 'back to an earlier step', pixels: -48, left: 168, step: 0, seconds: 2 },
+    { how: 'back no further than the start', pixels: -1000, left: 1120, step: 0, seconds: 0 },
+    { how: 'to the end once no way is left', pixels: 20, left: 0.4, step: 3, seconds: 0 },
+    { how: 'to the end when it gets there first', pixels: 160, left: 60, step: 3, seconds: 0 }
   ])('goes $how', ({ pixels, left, step, seconds }) => {
     // Act
     const position = scrollSteps(DURATIONS, { step: 1, seconds: 1 }, pixels, left)
@@ -68,7 +68,7 @@ describe('scrollSteps', () => {
 
   it('goes back from the end', () => {
     // Act
-    const position = scrollSteps(DURATIONS, { step: 3, seconds: 0 }, -12, 12)
+    const position = scrollSteps(DURATIONS, { step: 3, seconds: 0 }, -24, 24)
 
     // Assert
     expect(position).toEqual({ step: 2, seconds: 1 })

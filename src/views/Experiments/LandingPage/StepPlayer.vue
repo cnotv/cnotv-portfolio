@@ -6,6 +6,7 @@ import { readStepClock, setStepClock } from './stepClock'
 import { readingSeconds, scrollRoom, scrollSteps, stepState } from './stepPlayback'
 import { useImageBend } from './useImageBend'
 import { usePinnedScroll } from './usePinnedScroll'
+import { pageLoaded } from '@/utils/pageLoaded'
 import { prefersReducedMotion } from '@/utils/prefersReducedMotion'
 import type { PhaseStep, StepPlayback, StepPosition } from './types'
 
@@ -32,6 +33,8 @@ const { isBending, prepare, bend } = useImageBend(bendCanvas)
 /** How many steps are explained, which is also the index of the one being explained. */
 const explainedCount = ref(isStill ? properties.steps.length : 0)
 const isOnScreen = ref(false)
+/** Until then only the shown image is laid out, because the browser requests every one that is. */
+const hasAllImages = ref(false)
 
 const isFinished = computed(() => explainedCount.value === properties.steps.length)
 const shownIndex = computed(() => Math.min(explainedCount.value, properties.steps.length - 1))
@@ -100,16 +103,20 @@ const playback = computed<StepPlayback>(() => ({
 
 let observer: IntersectionObserver | null = null
 
-onMounted(() => {
+onMounted(async () => {
   if (!player.value || isStill) return
   observer = new IntersectionObserver(
     (entries) => {
       isOnScreen.value = entries.at(-1)?.isIntersecting ?? false
-      if (isOnScreen.value) prepare()
+      if (!isOnScreen.value) return
+      hasAllImages.value = true
+      prepare()
     },
     { rootMargin: STEP_PLAY_AREA }
   )
   observer.observe(player.value)
+  await pageLoaded()
+  hasAllImages.value = true
 })
 
 onUnmounted(() => observer?.disconnect())
@@ -121,7 +128,8 @@ onUnmounted(() => observer?.disconnect())
     class="step-player"
     :class="{
       'step-player--pinned': !isStill,
-      'step-player--image-beside': hasImageBeside
+      'step-player--image-beside': hasImageBeside,
+      'step-player--first-image': !hasAllImages
     }"
     :style="{ '--step-player-room': `${room}px` }"
   >
@@ -246,6 +254,10 @@ onUnmounted(() => observer?.disconnect())
   justify-self: end;
   width: min(100%, var(--width-step-image));
   height: auto;
+}
+
+.step-player--first-image .step-player__step:not(.step-player__step--shown) .step-player__image {
+  display: none;
 }
 
 /* The canvas stands in for the images while one bends into the next. */
