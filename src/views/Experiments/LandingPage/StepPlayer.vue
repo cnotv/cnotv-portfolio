@@ -6,6 +6,7 @@ import { readStepClock, setStepClock } from './stepClock'
 import { readingSeconds, scrollRoom, scrollSteps, stepState } from './stepPlayback'
 import { useImageBend } from './useImageBend'
 import { usePinnedScroll } from './usePinnedScroll'
+import { prefersReducedMotion } from '@/utils/prefersReducedMotion'
 import type { PhaseStep, StepPlayback, StepPosition } from './types'
 
 interface Properties {
@@ -21,7 +22,7 @@ defineSlots<{
   diagram: (scope: { playback: StepPlayback }) => unknown
 }>()
 
-const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const isStill = prefersReducedMotion()
 
 const track = ref<HTMLElement | null>(null)
 const player = ref<HTMLElement | null>(null)

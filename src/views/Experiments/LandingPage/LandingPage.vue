@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, onMounted, ref } from 'vue'
 import AiFlow from './AiFlow.vue'
 import CiFlow from './CiFlow.vue'
 import StageObject from './StageObject.vue'
@@ -7,6 +7,7 @@ import StepList from './StepList.vue'
 import StepPlayer from './StepPlayer.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import { pageLoaded } from '@/utils/pageLoaded'
+import { prefersReducedMotion } from '@/utils/prefersReducedMotion'
 import {
   AGENT_BASE,
   AI_LEAD,
@@ -30,17 +31,22 @@ import {
 } from './config'
 
 // Someone who asked for less motion starts the recordings themselves.
-const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const isStill = prefersReducedMotion()
 
 // Three.js is most of the page's weight and only draws decoration, so the text and the photo go first.
 const FlowBackdrop = defineAsyncComponent(async () => {
   await pageLoaded()
   return import('./FlowBackdrop.vue')
 })
+/** Only a browser can draw, so the page is written into the HTML without the backdrop. */
+const isInBrowser = ref(false)
+onMounted(() => {
+  isInBrowser.value = true
+})
 </script>
 
 <template>
-  <FlowBackdrop />
+  <FlowBackdrop v-if="isInBrowser" />
   <header class="hero">
     <picture>
       <source media="(orientation: portrait) and (width < 760px)" :srcset="HERO_PHOTO.portrait" />
