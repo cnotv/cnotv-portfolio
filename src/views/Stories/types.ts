@@ -20,7 +20,10 @@ export interface CareerStory {
   result: string
   /** Addresses that prove the story. */
   evidence: string[]
-  /** The issues behind the work, from epics to single ones. Only those that led to finished work. */
+  /**
+   * The issues behind the work, from epics to single ones. They led to finished work, unless the
+   * story itself says that it was left in progress.
+   */
   epics: StoryLink[]
 }
 
