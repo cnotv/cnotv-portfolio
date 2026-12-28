@@ -4,15 +4,6 @@ export const OWNER_NAME = ['Giuseppe', 'Leo']
 export const OWNER_ROLE = 'Senior Web Developer'
 export const OWNER_PLACE = 'in Potsdam'
 
-export const HERO_PHOTO = {
-  wide: '/hero/garden-1280.webp 1280w, /hero/garden-2000.webp 2000w',
-  portrait: '/hero/garden-portrait-760.webp',
-  fallback: '/hero/garden-1280.webp',
-  width: 2000,
-  height: 1125,
-  alt: 'The terraced gardens of Sanssouci in Potsdam in evening light, with a pond in front.'
-}
-
 export const CI_TITLE = 'Continuous delivery'
 export const CI_LEAD =
   'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence. Quality assurance is part of the same pipeline.'

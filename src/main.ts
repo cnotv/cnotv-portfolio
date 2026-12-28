@@ -37,6 +37,9 @@ loadUmami({
 })
 
 app.use(router)
+router.afterEach(({ meta }) => {
+  if (typeof meta.title === 'string') document.title = meta.title
+})
 
 // Until the first route is known there is nothing that matches the HTML.
 void router.isReady().then(() => app.mount('#app'))

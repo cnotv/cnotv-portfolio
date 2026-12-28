@@ -22,6 +22,10 @@
 		Referrer-Policy strict-origin-when-cross-origin
 	}
 
+	# This page has HTML of its own. The browser takes that over, so it has to be the right one.
+	@stories path /stories /stories/
+	rewrite @stories /stories.html
+
 	# The router redirects every unknown route to `/`, so extensionless paths get the app shell.
 	# A missing file with an extension stays a 404 instead of an HTML body served as a script.
 	@route not path_regexp \.[^/]+$

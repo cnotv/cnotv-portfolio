@@ -5,6 +5,7 @@ import CiFlow from './CiFlow.vue'
 import StageObject from './StageObject.vue'
 import StepList from './StepList.vue'
 import StepPlayer from './StepPlayer.vue'
+import GardenPhoto from '@/components/GardenPhoto.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import { pageLoaded } from '@/utils/pageLoaded'
 import { prefersReducedMotion } from '@/utils/prefersReducedMotion'
@@ -19,7 +20,6 @@ import {
   CI_REQUEST,
   CI_STAGES,
   CI_TITLE,
-  HERO_PHOTO,
   OWNER_NAME,
   OWNER_PLACE,
   OWNER_ROLE,
@@ -48,19 +48,7 @@ onMounted(() => {
 <template>
   <FlowBackdrop v-if="isInBrowser" />
   <header class="hero">
-    <picture>
-      <source media="(orientation: portrait) and (width < 760px)" :srcset="HERO_PHOTO.portrait" />
-      <img
-        class="hero__photo"
-        :src="HERO_PHOTO.fallback"
-        :srcset="HERO_PHOTO.wide"
-        sizes="100vw"
-        :width="HERO_PHOTO.width"
-        :height="HERO_PHOTO.height"
-        :alt="HERO_PHOTO.alt"
-        fetchpriority="high"
-      />
-    </picture>
+    <GardenPhoto />
     <StageObject class="hero__logo" />
     <h1 class="hero__name">
       <span v-for="(part, index) in OWNER_NAME" :key="part">{{ index ? ' ' : '' }}{{ part }}</span>
@@ -68,7 +56,10 @@ onMounted(() => {
     <p class="hero__role">
       {{ OWNER_ROLE }}<span class="hero__place">{{ OWNER_PLACE }}</span>
     </p>
-    <a class="hero__link" href="#how-i-work">How I work ↓</a>
+    <nav class="hero__links" aria-label="Pages and sections">
+      <RouterLink class="hero__link" :to="{ name: 'stories' }">Career stories →</RouterLink>
+      <a class="hero__link" href="#how-i-work">How I work ↓</a>
+    </nav>
   </header>
 
   <main class="work">
@@ -166,16 +157,6 @@ onMounted(() => {
   content: '';
 }
 
-.hero__photo {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--position-hero-photo);
-}
-
 .hero__logo {
   grid-area: logo;
   place-self: end start;
@@ -209,10 +190,14 @@ onMounted(() => {
   line-height: var(--line-height-display);
 }
 
-.hero__link {
+.hero__links {
   grid-area: link;
-  color: inherit;
+  display: grid;
   font-size: var(--font-size-lead);
+}
+
+.hero__link {
+  color: inherit;
 }
 
 .work {
@@ -314,8 +299,9 @@ onMounted(() => {
     margin: var(--spacing-hero-logo-beside);
   }
 
-  .hero__link {
+  .hero__links {
     justify-self: end;
+    text-align: right;
   }
 }
 

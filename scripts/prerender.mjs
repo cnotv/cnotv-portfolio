@@ -1,13 +1,12 @@
 #!/usr/bin/env node
-// Writes the page into dist/index.html, because many crawlers read the HTML without running its
-// JavaScript. Run after `vite build`.
+// Writes the pages into dist, because many crawlers read the HTML without running its JavaScript.
+// Run after `vite build`.
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
 
-const PAGE = 'dist/index.html'
-const EMPTY_APP = '<div id="app"></div>'
+const DIST = 'dist'
 // Beside the sources, so Node reads it as the kind of module package.json declares.
 const OUTPUT = 'dist-ssr'
 
@@ -18,15 +17,13 @@ await build({
   logLevel: 'warn',
   build: { ssr: 'src/prerender.ts', outDir: OUTPUT, emptyOutDir: true, copyPublicDir: false }
 })
-const { renderPage } = await import(pathToFileURL(resolve(OUTPUT, 'prerender.js')).href)
-const markup = await renderPage()
+const { PAGES, writePage } = await import(pathToFileURL(resolve(OUTPUT, 'prerender.js')).href)
+const template = readFileSync(join(DIST, 'index.html'), 'utf8')
+const documents = await Promise.all(PAGES.map((page) => writePage(template, page)))
 rmSync(OUTPUT, { recursive: true })
 
-const page = readFileSync(PAGE, 'utf8')
-if (!page.includes(EMPTY_APP)) throw new Error(`${PAGE} has no ${EMPTY_APP} to write the page into`)
-// A function, because a plain replacement would read the dollar signs of the markup as patterns.
-writeFileSync(
-  PAGE,
-  page.replace(EMPTY_APP, () => `<div id="app">${markup}</div>`)
-)
-console.log(`Wrote ${markup.length} characters of the page into ${PAGE}`)
+documents.forEach((html, index) => {
+  const file = join(DIST, PAGES[index].file)
+  writeFileSync(file, html)
+  console.log(`Wrote ${html.length} characters into ${file}`)
+})
