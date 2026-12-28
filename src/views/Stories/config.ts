@@ -262,14 +262,29 @@ export const STORIES: CareerStory[] = [
     organisation: 'SUSE',
     categories: ['AI', 'CI/CD'],
     summary:
-      'Workflows that triage issues and automate pull requests, based on team guidelines and safeguards.',
-    situation: '',
-    task: '',
+      'Two workflows, left in progress: one finds and removes dead code, the other makes small enhancements. Tested on a fork, not merged into Rancher.',
+    situation:
+      'Rancher already had agentic workflows from colleagues, such as one that detects duplicate code.',
+    task: 'Add one for dead code, and one for small enhancements such as texts, colours and old markup.',
     action:
-      'I built GitHub Agentic Workflows that triage issues and automate pull requests, based on team guidelines and safeguards.',
-    result: '',
-    evidence: [],
-    epics: []
+      'I wrote a daily workflow that finds dead code, opens an issue for each finding and a draft pull request that deletes it. The second one picks up issues labelled as ready and opens a draft pull request for them. Both may only touch certain folders and open a few pull requests per run. For dead code, linting and unit tests have to pass first. I tested them on my fork, where they opened pull requests.',
+    result:
+      'Left in progress. The pull request for the dead code workflow is open, and neither workflow is part of Rancher.',
+    evidence: ['https://github.com/rancher/dashboard/pull/18911'],
+    epics: [
+      {
+        label: 'Issue: Create periodical workflow for dead code',
+        url: 'https://github.com/rancher/dashboard/issues/17708'
+      },
+      {
+        label: 'Issue: Create periodical workflow for fixing dead code',
+        url: 'https://github.com/rancher/dashboard/issues/18833'
+      },
+      {
+        label: 'Issue: Create agent for fixing low hanging fruit enhancements',
+        url: 'https://github.com/rancher/dashboard/issues/18951'
+      }
+    ]
   },
   {
     id: 'sanitising',
