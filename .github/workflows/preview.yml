@@ -17,7 +17,7 @@ jobs:
       contents: read
       deployments: write
       id-token: write
-      pull-requests: read
+      pull-requests: write
     with:
       domain: preview.cnotv.xyz
       container-port: 3000
