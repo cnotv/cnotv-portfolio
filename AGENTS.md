@@ -97,7 +97,7 @@ next person here goes in the matching `.claude/rules/` file. A PR body links to 
 - **Routes:** `/` only; every other path redirects there
 - **Checks:** `pnpm lint`, `pnpm lint:css`, `pnpm test:unit`, `pnpm build`; **Security:** `pnpm audit --prod`, no threat model
 - **Dead code:** `npx knip` (entry points in `knip.json`)
-- **Deploy:** a push to `main` builds `ghcr.io/cnotv/cnotv-portfolio` and runs it on the Hetzner host, port 3002
+- **Deploy:** a push to `main` builds `ghcr.io/cnotv/cnotv-portfolio` and runs it on the Hetzner host, port 3002; run `Deploy to cloud` with an older image tag to roll back. The workflows come from [cnotv/gateway](https://github.com/cnotv/gateway), so fix them there
 - **Analytics:** Umami (cnotv.xyz only) and Sentry, from the `VITE_UMAMI_WEBSITE_ID` and `VITE_SENTRY_DSN` secrets
 - **PR media:** `media-capture` screenshot and one GIF of `/`, in the body before ready
 - **Scoped rules and local skills:** `.claude/rules/` and `.claude/skills/`, indexed below

@@ -1,8 +1,7 @@
 Closes #
 
-**Preview:** <!-- Full deploy-preview URL, including the route to the view being changed,
-e.g. https://deploy-preview-<pr-number>--cnotv-generative-art.netlify.app/tools/RigAnimator.
-Filled in once `deploy/netlify` succeeds — see the open-pr procedure. -->
+**Preview:** <!-- https://cnotv-portfolio-pr-<pr-number>.preview.cnotv.xyz, filled in once the
+`preview / preview` check succeeds. It is deleted when the pull request closes. -->
 
 ## In short
 
