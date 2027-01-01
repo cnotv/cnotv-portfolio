@@ -6,15 +6,15 @@ export const OWNER_PLACE = 'in Potsdam'
 
 export const CI_TITLE = 'Continuous delivery'
 export const CI_LEAD =
-  'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence. Quality assurance is part of the same pipeline.'
+  'I work with Kubernetes, Docker and Helm daily. I keep pipelines slim and fast, and every pull request comes with a preview deployment, screenshots and a recording as evidence. Quality assurance is part of the same pipeline, which all my projects share.'
 export const CI_LINK = {
   label: 'View the workflows',
-  url: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
+  url: 'https://github.com/cnotv/gateway'
 }
 /** Where the delivery starts. */
 export const CI_REQUEST: PhaseStep = {
   name: 'Pull request',
-  text: 'Every change arrives as a pull request from a branch of its own, linked to the issue it closes. The pipeline first confirms that the branch is up to date with main, then starts the checks.',
+  text: 'Every change arrives as a pull request from a branch of its own, linked to the issue it closes. The pipeline confirms that the branch is up to date with main and runs the checks side by side.',
   image: {
     src: '/workflow/pull-request.webp',
     alt: 'A pull request with its branch, its issue and its checks starting'
@@ -55,24 +55,16 @@ export const CI_CHECKS: PhaseStep[] = [
     }
   },
   {
-    name: 'Dependencies',
-    text: 'Production packages are audited for known vulnerabilities, and Knip reports code and packages that are no longer used.',
+    name: 'Dependency audit',
+    text: 'The packages that the site ships with are audited for known vulnerabilities, and one rated high or critical stops the pull request. Knip reports code and packages that are no longer used.',
     image: {
       src: '/workflow/dependencies.webp',
-      alt: 'The packages of this page and the commands that check them'
-    }
-  },
-  {
-    name: 'Lighthouse',
-    text: 'Lighthouse scores performance, accessibility, best practices and SEO on every pull request.',
-    image: {
-      src: '/workflow/lighthouse.webp',
-      alt: 'Four gauges for performance, accessibility, best practices and SEO'
+      alt: 'An audit of the packages of this page that finds no known vulnerabilities'
     }
   },
   {
     name: 'Container image',
-    text: 'The container image is built without being published, so that build failures surface before deployment.',
+    text: 'The container image is built from the pull request, so that build failures surface before deployment. It goes straight to the preview server and is never published.',
     image: {
       src: '/workflow/container-image.webp',
       alt: 'The Dockerfile that builds this page and serves it with Caddy'
@@ -80,10 +72,18 @@ export const CI_CHECKS: PhaseStep[] = [
   },
   {
     name: 'Preview',
-    text: 'Every pull request comes with a preview deployment, a screenshot, a recording and the steps to try by hand. I review it before it is merged.',
+    text: 'Dokku runs that image on my server and gives the pull request a public link. The link stays the same for every push and is deleted when the pull request closes. I try each change there before it is merged.',
     image: {
       src: '/workflow/preview.webp',
-      alt: 'A preview of this page on a desktop and on a phone'
+      alt: 'The preview of a pull request under its own address, on a desktop and on a phone'
+    }
+  },
+  {
+    name: 'Lighthouse',
+    text: 'Lighthouse scores the performance, accessibility, best practices and SEO of every preview.',
+    image: {
+      src: '/workflow/lighthouse.webp',
+      alt: 'Four gauges for performance, accessibility, best practices and SEO'
     }
   }
 ]
@@ -99,15 +99,15 @@ export const CI_STAGES: PhaseStep[] = [
   },
   {
     name: 'Image',
-    text: 'The tests run again before the site is built into a container image and its source maps are uploaded to Sentry. Build secrets are mounted for that step only and never stored in the image.',
+    text: 'The checks run again before the site is built into a container image and its source maps are uploaded to Sentry. Build secrets are mounted for that step only and never stored in the image.',
     image: { src: '/workflow/image.webp', alt: 'The steps that build and push the container image' }
   },
   {
     name: 'Deploy',
-    text: 'The workflow connects to the server over SSH, pulls the new image and recreates the container. Lighthouse then audits the live page.',
+    text: 'The server starts the new image, and the workflow checks that the live address answers. If it does not, the previous version comes back by itself. Lighthouse then scores the live page.',
     image: {
       src: '/workflow/deploy.webp',
-      alt: 'The commands that put the new image on the server'
+      alt: 'The commands that start the new image and check the live address'
     }
   },
   {

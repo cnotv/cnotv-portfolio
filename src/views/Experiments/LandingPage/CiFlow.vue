@@ -9,10 +9,10 @@ defineProps<{ playback: StepPlayback }>()
 
 const BOX: FlowBox = { x: -1, y: -44, width: 1202, height: 364 }
 const DESCRIPTION =
-  'A pull request passes the quality assurance: static analysis, unit tests, end to end tests, visual regression, dependencies, Lighthouse, a container image build and a preview deployment. Then it is merged, the image is built, the site is deployed and its errors are monitored.'
+  'A pull request passes the quality assurance: static analysis, unit tests, end to end tests, visual regression, a dependency audit, a container image build, a Dokku preview and a Lighthouse score of that preview. Then it is merged, the image is built, the site is deployed and its errors are monitored.'
 
 // Where each check's line picks up again after its name.
-const RESUME_X = [456, 416, 470, 474, 452, 420, 470, 398]
+const RESUME_X = [456, 416, 470, 474, 480, 470, 398, 420]
 const LINE_Y = 160
 const REQUEST: FlowPoint = { x: 9, y: LINE_Y }
 const CHECKS = CI_CHECKS.map(({ name }, index) => ({
