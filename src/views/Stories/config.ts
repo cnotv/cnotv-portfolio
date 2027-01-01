@@ -349,12 +349,12 @@ export const STORIES: CareerStory[] = [
     organisation: 'Retresco',
     categories: ['AI', 'Product'],
     summary:
-      'Interface to set rules and test documents live. It found people, places, topics and custom types. The team evaluated models on 10,000+ documents; clients only saw results.',
+      'Interface to set rules and test documents live. It found people, places, topics and custom types. The team evaluated models on 100,000 documents; clients only saw results.',
     situation:
       'dfv, FAZ and our own team used a document classifier that found people, places, topics and custom types in a text.',
     task: 'Build the interface to set rules and test a document live.',
     action:
-      'I built the frontend. The team also compared the scores of different models over more than 10,000 documents. We saw the tables and scores; clients only saw results.',
+      'I built the frontend. The team also compared the scores of different models on 100,000 documents. We saw the tables and scores; clients only saw results.',
     result: 'Helped choose which models to train and check their results, before GPT-2.',
     evidence: [],
     epics: []
