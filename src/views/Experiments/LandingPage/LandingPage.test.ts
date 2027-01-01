@@ -46,7 +46,7 @@ describe('LandingPage', () => {
     { target: 'agent-base', href: 'https://github.com/cnotv/agent-base' },
     {
       target: 'the delivery workflows',
-      href: 'https://github.com/cnotv/cnotv-portfolio/tree/main/.github/workflows'
+      href: 'https://github.com/cnotv/gateway'
     },
     {
       target: 'the Designo preview',
@@ -103,6 +103,26 @@ describe('LandingPage', () => {
       'Check',
       'Ready',
       'Merge'
+    ])
+  })
+
+  it('audits the dependencies, then scores the preview that runs the container image', () => {
+    // Act
+    const [diagram] = host.querySelectorAll('svg[aria-label*="Dokku preview"]')
+    const checks = [...diagram.querySelectorAll('.flow__detail')].map(({ textContent }) =>
+      textContent?.trim()
+    )
+
+    // Assert
+    expect(checks).toEqual([
+      'Static analysis',
+      'Unit tests',
+      'End to end tests',
+      'Visual regression',
+      'Dependency audit',
+      'Container image',
+      'Preview',
+      'Lighthouse'
     ])
   })
 
